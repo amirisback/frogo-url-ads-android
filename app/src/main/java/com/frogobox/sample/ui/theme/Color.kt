@@ -1,0 +1,31 @@
+package com.frogobox.sample.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val EmeraldPrimaryLight = Color(0xFF006D44)
+val EmeraldOnPrimaryLight = Color(0xFFFFFFFF)
+val EmeraldPrimaryContainerLight = Color(0xFF90F7BE)
+val EmeraldOnPrimaryContainerLight = Color(0xFF002111)
+val SlateSecondaryLight = Color(0xFF4E6354)
+val SlateOnSecondaryLight = Color(0xFFFFFFFF)
+val BackgroundLight = Color(0xFFFBFDF8)
+val OnBackgroundLight = Color(0xFF191C1A)
+val SurfaceLight = Color(0xFFFBFDF8)
+val OnSurfaceLight = Color(0xFF191C1A)
+val SurfaceVariantLight = Color(0xFFDCE5DC)
+val OnSurfaceVariantLight = Color(0xFF404943)
+val OutlineLight = Color(0xFF717972)
+
+val EmeraldPrimaryDark = Color(0xFF73DAA4)
+val EmeraldOnPrimaryDark = Color(0xFF003920)
+val EmeraldPrimaryContainerDark = Color(0xFF005232)
+val EmeraldOnPrimaryContainerDark = Color(0xFF90F7BE)
+val SlateSecondaryDark = Color(0xFFB5CCB9)
+val SlateOnSecondaryDark = Color(0xFF203527)
+val BackgroundDark = Color(0xFF101412)
+val OnBackgroundDark = Color(0xFFE1E3DF)
+val SurfaceDark = Color(0xFF101412)
+val OnSurfaceDark = Color(0xFFE1E3DF)
+val SurfaceVariantDark = Color(0xFF404943)
+val OnSurfaceVariantDark = Color(0xFFC0C9C0)
+val OutlineDark = Color(0xFF8A938B)
