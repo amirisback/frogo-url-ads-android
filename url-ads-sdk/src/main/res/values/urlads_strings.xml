@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="urlads_badge_label">Ad</string>
+    <string name="urlads_loading_message">Loading ad…</string>
+    <string name="urlads_error_title">Ad content unavailable</string>
+    <string name="urlads_error_subtitle">This ad could not be displayed right now.</string>
+    <string name="urlads_action_close">Close</string>
+    <string name="urlads_cd_close_ad">Close ad</string>
+    <plurals name="urlads_cd_countdown_seconds">
+        <item quantity="one">Ad can be closed in %1$d second</item>
+        <item quantity="other">Ad can be closed in %1$d seconds</item>
+    </plurals>
+    <string name="urlads_cd_ad_badge">Advertisement</string>
+</resources>

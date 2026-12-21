@@ -26,7 +26,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":frogolib"))
+    implementation(project(":url-ads-sdk"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

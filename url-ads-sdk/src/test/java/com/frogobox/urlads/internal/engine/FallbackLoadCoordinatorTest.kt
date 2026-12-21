@@ -1,0 +1,153 @@
+package com.frogobox.urlads.internal.engine
+
+import com.frogobox.urlads.model.AdContentType
+import com.frogobox.urlads.model.RotationStrategy
+import com.frogobox.urlads.model.UrlAdErrorCode
+import com.frogobox.urlads.model.UrlAdItem
+import com.frogobox.urlads.model.UrlAdsConfig
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FallbackLoadCoordinatorTest {
+
+    private val ad1 = UrlAdItem(id = "ad-1", url = "https://example.com/1")
+    private val ad2 = UrlAdItem(id = "ad-2", url = "https://example.com/2")
+    private val ad3 = UrlAdItem(id = "ad-3", url = "https://example.com/3")
+    private val ad4 = UrlAdItem(id = "ad-4", url = "https://example.com/4")
+
+    @Test
+    fun fallsBackAutomaticallyWhenPrimaryFailsAndLoadsSecondCandidate() {
+        val tried = mutableListOf<String>()
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ ->
+                tried.add(url)
+                if (url == ad1.url) {
+                    ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "HTTP 500")
+                } else {
+                    ProbeResult.Success(url, 200, "text/html")
+                }
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .rotationStrategy(RotationStrategy.SEQUENTIAL)
+            .maxFallbackAttempts(2)
+            .build()
+
+        val outcome = coordinator.executeLoad(listOf(ad1, ad2), config)
+        assertTrue(outcome is LoadOutcome.Loaded)
+        val loaded = outcome as LoadOutcome.Loaded
+        assertEquals("ad-2", loaded.preparedAd.adItem.id)
+        assertEquals(AdContentType.WEB_PAGE, loaded.preparedAd.resolvedContentType)
+        assertEquals(listOf(ad1.url, ad2.url), tried)
+    }
+
+    @Test
+    fun stopsAfterMaxFallbackAttemptsAndReturnsAllFallbacksFailed() {
+        val tried = mutableListOf<String>()
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ ->
+                tried.add(url)
+                if (url == ad4.url) {
+                    ProbeResult.Success(url, 200, "text/html")
+                } else {
+                    ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "HTTP 503")
+                }
+            }
+        )
+        // 1 initial + 2 fallbacks = 3 attempts max; ad4 is 4th so it is not reached
+        val config = UrlAdsConfig.Builder()
+            .rotationStrategy(RotationStrategy.SEQUENTIAL)
+            .maxFallbackAttempts(2)
+            .build()
+
+        val outcome = coordinator.executeLoad(listOf(ad1, ad2, ad3, ad4), config)
+        assertTrue(outcome is LoadOutcome.Failed)
+        assertEquals(UrlAdErrorCode.ALL_FALLBACKS_FAILED, (outcome as LoadOutcome.Failed).error.code)
+        assertEquals(3, tried.size)
+        assertEquals(listOf(ad1.url, ad2.url, ad3.url), tried)
+    }
+
+    @Test
+    fun doesNotRepeatCandidatesWhenPoolSmallerThanMaxFallbackAttempts() {
+        val tried = mutableListOf<String>()
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ ->
+                tried.add(url)
+                ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "HTTP 404")
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .rotationStrategy(RotationStrategy.SEQUENTIAL)
+            .maxFallbackAttempts(5)
+            .build()
+
+        val outcome = coordinator.executeLoad(listOf(ad1, ad2), config)
+        assertTrue(outcome is LoadOutcome.Failed)
+        assertEquals(UrlAdErrorCode.ALL_FALLBACKS_FAILED, (outcome as LoadOutcome.Failed).error.code)
+        assertEquals(2, tried.size)
+        assertEquals(setOf(ad1.url, ad2.url), tried.toSet())
+    }
+
+    @Test
+    fun singleCandidateTimeoutSurfacesLoadTimeoutErrorCode() {
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { _, _ ->
+                ProbeResult.Failure(UrlAdErrorCode.LOAD_TIMEOUT, "Timed out")
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .maxFallbackAttempts(2)
+            .build()
+
+        val outcome = coordinator.executeLoad(listOf(ad1), config)
+        assertTrue(outcome is LoadOutcome.Failed)
+        assertEquals(UrlAdErrorCode.LOAD_TIMEOUT, (outcome as LoadOutcome.Failed).error.code)
+    }
+
+    @Test
+    fun autoDetectsImageContentTypeFromHttpHeaderOrUrlExtension() {
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ ->
+                if (url.endsWith("/dynamic-banner")) {
+                    ProbeResult.Success(url, 200, "image/png")
+                } else {
+                    ProbeResult.Success(url, 200, "application/octet-stream")
+                }
+            }
+        )
+        val config = UrlAdsConfig.Builder().build()
+
+        val headerImg = UrlAdItem(id = "img-hdr", url = "https://cdn.example.com/dynamic-banner")
+        val res1 = coordinator.executeLoad(listOf(headerImg), config) as LoadOutcome.Loaded
+        assertEquals(AdContentType.IMAGE, res1.preparedAd.resolvedContentType)
+
+        val extImg = UrlAdItem(id = "img-ext", url = "https://cdn.example.com/hero.webp")
+        val res2 = coordinator.executeLoad(listOf(extImg), config) as LoadOutcome.Loaded
+        assertEquals(AdContentType.IMAGE, res2.preparedAd.resolvedContentType)
+    }
+
+    @Test
+    fun respectsCancellationAndStopsProbing() {
+        var cancelled = false
+        val tried = mutableListOf<String>()
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ ->
+                tried.add(url)
+                cancelled = true
+                ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "HTTP 500")
+            }
+        )
+        val config = UrlAdsConfig.Builder().maxFallbackAttempts(3).build()
+
+        val outcome = coordinator.executeLoad(listOf(ad1, ad2, ad3), config, isCancelled = { cancelled })
+        assertEquals(LoadOutcome.Cancelled, outcome)
+        assertEquals(1, tried.size)
+    }
+}

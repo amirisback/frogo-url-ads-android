@@ -1,0 +1,328 @@
+package com.frogobox.urlads.api
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import com.frogobox.urlads.internal.engine.FallbackLoadCoordinator
+import com.frogobox.urlads.internal.engine.FrequencyCapManager
+import com.frogobox.urlads.internal.engine.LoadOutcome
+import com.frogobox.urlads.internal.engine.PreparedAd
+import com.frogobox.urlads.internal.lifecycle.ActivityStateGuard
+import com.frogobox.urlads.internal.lifecycle.MainThreadDispatcher
+import com.frogobox.urlads.internal.lifecycle.UrlAdsRuntime
+import com.frogobox.urlads.internal.ui.UrlInterstitialActivity
+import com.frogobox.urlads.model.UrlAdError
+import com.frogobox.urlads.model.UrlAdErrorCode
+import com.frogobox.urlads.model.UrlAdItem
+import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * AdMob-like interstitial ad controller with `load()` -> `isReady` -> `show()` lifecycle.
+ *
+ * Retains no `Activity` reference to guarantee zero host Activity memory leaks.
+ */
+class UrlInterstitialAd(context: Context) {
+
+    init {
+        // Resolve applicationContext on construction to avoid retaining any Activity context.
+        context.applicationContext
+    }
+
+    private val preparedAdRef = AtomicReference<PreparedAd?>(null)
+    private val activeLoadFutureRef = AtomicReference<Future<*>?>(null)
+    private val loadingFlag = AtomicBoolean(false)
+    private val destroyedFlag = AtomicBoolean(false)
+
+    val isReady: Boolean
+        @JvmName("isReady")
+        get() = !destroyedFlag.get() && preparedAdRef.get() != null
+
+    @JvmOverloads
+    fun load(callback: UrlInterstitialLoadCallback? = null) {
+        if (destroyedFlag.get()) return
+
+        if (!UrlAdsRuntime.isInitialized()) {
+            dispatchLoadFailure(
+                callback,
+                UrlAdError(
+                    code = UrlAdErrorCode.NOT_INITIALIZED,
+                    message = "UrlAdsSdk.initialize() must be called before load()"
+                )
+            )
+            return
+        }
+
+        val config = UrlAdsRuntime.currentConfig()
+        if (config == null) {
+            dispatchLoadFailure(
+                callback,
+                UrlAdError(
+                    code = UrlAdErrorCode.NOT_INITIALIZED,
+                    message = "UrlAdsSdk configuration is unavailable"
+                )
+            )
+            return
+        }
+
+        val capCheck = UrlAdsRuntime.frequencyCapManager.checkEligibility(config)
+        if (capCheck is FrequencyCapManager.CheckResult.Capped) {
+            dispatchLoadFailure(
+                callback,
+                UrlAdError(
+                    code = UrlAdErrorCode.FREQUENCY_CAPPED,
+                    message = capCheck.reason
+                )
+            )
+            return
+        }
+
+        val sanitizedPool = UrlAdsRuntime.currentSanitizedPool()
+        if (sanitizedPool.isEmpty()) {
+            dispatchLoadFailure(
+                callback,
+                UrlAdError(
+                    code = UrlAdErrorCode.EMPTY_OR_INVALID_SOURCES,
+                    message = "No valid ad URLs available after security sanitization"
+                )
+            )
+            return
+        }
+
+        if (!loadingFlag.compareAndSet(false, true)) {
+            return
+        }
+        preparedAdRef.set(null)
+
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = UrlAdsRuntime.rotationEngine,
+            prober = UrlAdsRuntime.preflightProber
+        )
+
+        val future = UrlAdsRuntime.backgroundExecutor.submit {
+            try {
+                val outcome = coordinator.executeLoad(
+                    pool = sanitizedPool,
+                    config = config,
+                    isCancelled = { destroyedFlag.get() || Thread.currentThread().isInterrupted }
+                )
+
+                if (destroyedFlag.get()) return@submit
+
+                when (outcome) {
+                    is LoadOutcome.Loaded -> {
+                        preparedAdRef.set(outcome.preparedAd)
+                        MainThreadDispatcher.post {
+                            if (!destroyedFlag.get()) {
+                                callback?.onAdLoaded(outcome.preparedAd.adItem)
+                            }
+                        }
+                    }
+
+                    is LoadOutcome.Failed -> {
+                        dispatchLoadFailure(callback, outcome.error)
+                    }
+
+                    is LoadOutcome.Cancelled -> Unit
+                }
+            } finally {
+                loadingFlag.set(false)
+                activeLoadFutureRef.set(null)
+            }
+        }
+        activeLoadFutureRef.set(future)
+    }
+
+    @JvmOverloads
+    fun show(activity: Activity, callback: UrlInterstitialShowCallback? = null) {
+        if (destroyedFlag.get()) {
+            dispatchShowError(
+                callback,
+                null,
+                UrlAdError(
+                    code = UrlAdErrorCode.AD_NOT_READY,
+                    message = "UrlInterstitialAd has been destroyed"
+                )
+            )
+            return
+        }
+
+        if (!UrlAdsRuntime.isInitialized()) {
+            dispatchShowError(
+                callback,
+                null,
+                UrlAdError(
+                    code = UrlAdErrorCode.NOT_INITIALIZED,
+                    message = "UrlAdsSdk.initialize() must be called before show()"
+                )
+            )
+            return
+        }
+
+        if (!ActivityStateGuard.isUsable(activity)) {
+            dispatchShowError(
+                callback,
+                preparedAdRef.get()?.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.INVALID_ACTIVITY_STATE,
+                    message = "Host Activity is finishing or destroyed"
+                )
+            )
+            return
+        }
+
+        if (UrlAdsRuntime.sessionRegistry.isShowing) {
+            dispatchShowError(
+                callback,
+                preparedAdRef.get()?.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.ALREADY_SHOWING,
+                    message = "Another interstitial ad is currently being displayed"
+                )
+            )
+            return
+        }
+
+        val config = UrlAdsRuntime.currentConfig()
+        if (config == null) {
+            dispatchShowError(
+                callback,
+                null,
+                UrlAdError(
+                    code = UrlAdErrorCode.NOT_INITIALIZED,
+                    message = "UrlAdsSdk configuration is unavailable"
+                )
+            )
+            return
+        }
+
+        val capCheck = UrlAdsRuntime.frequencyCapManager.checkEligibility(config)
+        if (capCheck is FrequencyCapManager.CheckResult.Capped) {
+            dispatchShowError(
+                callback,
+                preparedAdRef.get()?.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.FREQUENCY_CAPPED,
+                    message = capCheck.reason
+                )
+            )
+            return
+        }
+
+        val prepared = preparedAdRef.getAndSet(null)
+        if (prepared == null) {
+            dispatchShowError(
+                callback,
+                null,
+                UrlAdError(
+                    code = UrlAdErrorCode.AD_NOT_READY,
+                    message = "Interstitial ad is not ready; call load() first"
+                )
+            )
+            return
+        }
+
+        if (!UrlAdsRuntime.sessionRegistry.tryAcquireDisplay()) {
+            dispatchShowError(
+                callback,
+                prepared.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.ALREADY_SHOWING,
+                    message = "Another interstitial ad is currently being displayed"
+                )
+            )
+            return
+        }
+
+        val session = UrlAdsRuntime.sessionRegistry.register(
+            adItem = prepared.adItem,
+            resolvedUrl = prepared.resolvedUrl,
+            resolvedContentType = prepared.resolvedContentType,
+            configSnapshot = config,
+            showCallback = callback,
+            onShowedInternal = {
+                UrlAdsRuntime.frequencyCapManager.recordImpression()
+            },
+            onDismissedInternal = {
+                UrlAdsRuntime.frequencyCapManager.recordDismissal()
+            }
+        )
+
+        val launchIntent = Intent(activity, UrlInterstitialActivity::class.java).apply {
+            putExtra(UrlInterstitialActivity.EXTRA_SESSION_TOKEN, session.token)
+        }
+
+        try {
+            activity.startActivity(launchIntent)
+        } catch (e: ActivityNotFoundException) {
+            UrlAdsRuntime.sessionRegistry.remove(session.token)
+            UrlAdsRuntime.sessionRegistry.releaseDisplay()
+            dispatchShowError(
+                callback,
+                prepared.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.INVALID_ACTIVITY_STATE,
+                    message = "UrlInterstitialActivity is not registered in manifest",
+                    cause = e
+                )
+            )
+        } catch (e: SecurityException) {
+            UrlAdsRuntime.sessionRegistry.remove(session.token)
+            UrlAdsRuntime.sessionRegistry.releaseDisplay()
+            dispatchShowError(
+                callback,
+                prepared.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.INVALID_ACTIVITY_STATE,
+                    message = "SecurityException while launching interstitial Activity",
+                    cause = e
+                )
+            )
+        } catch (e: RuntimeException) {
+            UrlAdsRuntime.sessionRegistry.remove(session.token)
+            UrlAdsRuntime.sessionRegistry.releaseDisplay()
+            dispatchShowError(
+                callback,
+                prepared.adItem,
+                UrlAdError(
+                    code = UrlAdErrorCode.INVALID_ACTIVITY_STATE,
+                    message = "Failed to start interstitial Activity: ${e.message}",
+                    cause = e
+                )
+            )
+        }
+    }
+
+    /**
+     * Cancels any in-flight load and clears prepared ad state.
+     */
+    fun destroy() {
+        destroyedFlag.set(true)
+        loadingFlag.set(false)
+        preparedAdRef.set(null)
+        activeLoadFutureRef.getAndSet(null)?.cancel(true)
+    }
+
+    private fun dispatchLoadFailure(
+        callback: UrlInterstitialLoadCallback?,
+        error: UrlAdError
+    ) {
+        MainThreadDispatcher.post {
+            if (!destroyedFlag.get()) {
+                callback?.onAdFailedToLoad(error)
+            }
+        }
+    }
+
+    private fun dispatchShowError(
+        callback: UrlInterstitialShowCallback?,
+        adItem: UrlAdItem?,
+        error: UrlAdError
+    ) {
+        MainThreadDispatcher.post {
+            callback?.onAdError(adItem, error)
+        }
+    }
+}

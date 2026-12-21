@@ -15,8 +15,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<ApplicationExtension> {
                 configureKotlinAndroid(this)
                 defaultConfig.apply {
-                    minSdk = 24
-                    targetSdk = 37
+                    minSdk = ProjectSetting.PROJECT_MIN_SDK
+                    targetSdk = ProjectSetting.PROJECT_TARGET_SDK
                 }
                 buildTypes {
                     release {

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-
-include(":app", ":frogolib")
+rootProject.name = "mobile-ads-sdk-url-base"
+include(":app", ":url-ads-sdk")

@@ -15,7 +15,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             extensions.configure<LibraryExtension> {
                 configureKotlinAndroid(this)
                 defaultConfig.apply {
-                    minSdk = 21
+                    minSdk = ProjectSetting.PROJECT_MIN_SDK
                     consumerProguardFiles("consumer-rules.pro")
                 }
                 buildTypes {

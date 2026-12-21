@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="urlads_backdrop_canvas">#FF0B0D12</color>
+    <color name="urlads_tablet_dim_scrim">#CC07090D</color>
+    <color name="urlads_scrim_top_start">#B80B0D12</color>
+    <color name="urlads_scrim_top_mid">#590B0D12</color>
+    <color name="urlads_scrim_transparent">#000B0D12</color>
+    <color name="urlads_scrim_bottom_end">#CC0B0D12</color>
+    <color name="urlads_pill_surface">#CC111318</color>
+    <color name="urlads_pill_border">#33FFFFFF</color>
+    <color name="urlads_close_surface">#E6111318</color>
+    <color name="urlads_close_surface_pressed">#FF232732</color>
+    <color name="urlads_close_border">#4DFFFFFF</color>
+    <color name="urlads_on_dark_primary">#FFFFFFFF</color>
+    <color name="urlads_on_dark_secondary">#B8FFFFFF</color>
+    <color name="urlads_countdown_track">#3DFFFFFF</color>
+    <color name="urlads_countdown_progress">#FFFFFFFF</color>
+    <color name="urlads_cta_dock_surface">#EB111318</color>
+    <color name="urlads_cta_dock_border">#29FFFFFF</color>
+    <color name="urlads_cta_button_bg">#FFFFFFFF</color>
+    <color name="urlads_cta_button_bg_pressed">#FFE2E8F0</color>
+    <color name="urlads_cta_button_text">#FF0B0D12</color>
+    <color name="urlads_error_surface">#FF181B22</color>
+    <color name="urlads_error_icon">#FFF59E0B</color>
+</resources>
