@@ -5,11 +5,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
 import androidx.annotation.NonNull;
+import com.frogobox.urlads.api.AffiliateCsvParser;
 import com.frogobox.urlads.api.SimpleUrlInterstitialListener;
 import com.frogobox.urlads.api.UrlAdsSdk;
 import com.frogobox.urlads.api.UrlInterstitialLoadCallback;
 import com.frogobox.urlads.api.UrlInterstitialShowCallback;
 import com.frogobox.urlads.model.AdContentType;
+import com.frogobox.urlads.model.AffiliateMetadata;
+import com.frogobox.urlads.model.AffiliatePlatform;
 import com.frogobox.urlads.model.ClickBehavior;
 import com.frogobox.urlads.model.RotationStrategy;
 import com.frogobox.urlads.model.UrlAdError;
@@ -83,5 +86,26 @@ public class JavaInteropContractTest {
 
         // Verify @JvmStatic method visibility
         assertFalse(UrlAdsSdk.isInitialized());
+
+        // Verify affiliate interop
+        AffiliateMetadata meta = new AffiliateMetadata.Builder(AffiliatePlatform.SHOPEE)
+            .productId("50471598414")
+            .price("21,8RB")
+            .soldCount("4RB+")
+            .shopName("Lia_rismawanti")
+            .build();
+        UrlAdItem affiliateItem = new UrlAdItem.Builder("https://s.shopee.co.id/2BHPtm46t8")
+            .contentType(AdContentType.AFFILIATE_CARD)
+            .affiliate(meta)
+            .build();
+        assertNotNull(affiliateItem.getAffiliate());
+        assertEquals(AffiliatePlatform.SHOPEE, affiliateItem.getAffiliate().getPlatform());
+        assertEquals(
+            AffiliatePlatform.PLAY_STORE,
+            AffiliatePlatform.detect("https://play.google.com/store/apps/details?id=com.cocopocinki.piano.tiles.game.beatpulsetilepianorhythm")
+        );
+        assertEquals(1, AffiliateCsvParser.parse(
+            "ID Produk,Nama Produk,Link Komisi Ekstra\n1,Produk Test,https://s.shopee.co.id/abc"
+        ).size());
     }
 }

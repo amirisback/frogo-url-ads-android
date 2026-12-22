@@ -107,11 +107,14 @@ import com.frogobox.sample.ui.theme.StatusReadyBgDark
 import com.frogobox.sample.ui.theme.StatusReadyBgLight
 import com.frogobox.sample.ui.theme.StatusReadyFgDark
 import com.frogobox.sample.ui.theme.StatusReadyFgLight
+import com.frogobox.urlads.api.AffiliateCsvParser
 import com.frogobox.urlads.api.UrlAdsSdk
 import com.frogobox.urlads.api.UrlInterstitialAd
 import com.frogobox.urlads.api.UrlInterstitialLoadCallback
 import com.frogobox.urlads.api.UrlInterstitialShowCallback
 import com.frogobox.urlads.model.AdContentType
+import com.frogobox.urlads.model.AffiliateMetadata
+import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.ClickBehavior
 import com.frogobox.urlads.model.RotationStrategy
 import com.frogobox.urlads.model.UrlAdError
@@ -160,6 +163,52 @@ private data class EventLogEntry(
     val message: String,
     val severity: LogSeverity
 )
+
+private fun loadPresetShopeeCsv(context: Context): List<UrlAdItem> = try {
+    context.assets.open("shopee_affiliate_sample.csv").use { stream ->
+        AffiliateCsvParser.parse(stream, defaultPlatform = AffiliatePlatform.SHOPEE)
+    }
+} catch (_: Exception) {
+    emptyList()
+}
+
+private fun presetPlayStore(): List<UrlAdItem> = listOf(
+    UrlAdItem(
+        id = "playstore_beatpulsetile",
+        url = "https://play.google.com/store/apps/details?id=com.cocopocinki.piano.tiles.game.beatpulsetilepianorhythm",
+        title = "Beat Pulse Tile: Piano Rhythm",
+        ctaText = AffiliatePlatform.PLAY_STORE.defaultCtaText,
+        clickUrl = "https://play.google.com/store/apps/details?id=com.cocopocinki.piano.tiles.game.beatpulsetilepianorhythm",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.PLAY_STORE,
+            productId = "com.cocopocinki.piano.tiles.game.beatpulsetilepianorhythm",
+            price = "Gratis",
+            shopName = "Google Play"
+        )
+    )
+)
+
+private fun presetAffiliateMix(context: Context): List<UrlAdItem> {
+    val shopeeItems = loadPresetShopeeCsv(context).take(2)
+    val tiktokSample = UrlAdItem(
+        id = "tiktok_sample_1",
+        url = "https://shop-id.tokopedia.com",
+        title = "Contoh Kartu Iklan TikTok Shop Affiliate (ganti URL dengan link vt.tiktok.com Anda)",
+        ctaText = AffiliatePlatform.TIKTOK.defaultCtaText,
+        clickUrl = "https://shop-id.tokopedia.com",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.TIKTOK,
+            price = "49,9RB",
+            soldCount = "2RB+",
+            shopName = "TikTok Shop Demo"
+        )
+    )
+    return shopeeItems + tiktokSample + presetPlayStore()
+}
 
 private fun presetWebValid(): List<UrlAdItem> = listOf(
     UrlAdItem(
@@ -281,6 +330,11 @@ fun UrlAdsPlaygroundScreen() {
     var metaClickUrl by remember { mutableStateOf("") }
     var metaWeight by remember { mutableStateOf("1") }
     var metaContentType by remember { mutableStateOf(AdContentType.AUTO) }
+    var metaPrice by remember { mutableStateOf("") }
+    var metaSold by remember { mutableStateOf("") }
+    var metaShop by remember { mutableStateOf("") }
+    var metaImageUrl by remember { mutableStateOf("") }
+    var metaVideoUrl by remember { mutableStateOf("") }
 
     fun appendLog(tag: String, message: String, severity: LogSeverity) {
         val entry = EventLogEntry(
@@ -579,7 +633,38 @@ fun UrlAdsPlaygroundScreen() {
                                 selected = false,
                                 onClick = {
                                     sourceItems.clear()
+                                    sourceItems.addAll(loadPresetShopeeCsv(context))
+                                    allowedDomainsInput = AffiliatePlatform.ALL_DOMAINS.joinToString(", ")
+                                    applyConfiguration("Preset: Shopee CSV (${sourceItems.size})")
+                                },
+                                label = { Text("Shopee CSV (19)") }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    sourceItems.clear()
+                                    sourceItems.addAll(presetPlayStore())
+                                    allowedDomainsInput = AffiliatePlatform.PLAY_STORE.defaultDomains.joinToString(", ")
+                                    applyConfiguration("Preset: Play Store")
+                                },
+                                label = { Text("Play Store") }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    sourceItems.clear()
+                                    sourceItems.addAll(presetAffiliateMix(context))
+                                    allowedDomainsInput = AffiliatePlatform.ALL_DOMAINS.joinToString(", ")
+                                    applyConfiguration("Preset: Affiliate Mix")
+                                },
+                                label = { Text("Affiliate Mix") }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    sourceItems.clear()
                                     sourceItems.addAll(presetWebValid())
+                                    allowedDomainsInput = ""
                                     applyConfiguration("Preset: Web Valid (3 URL)")
                                 },
                                 label = { Text("Web Valid (3)") }
@@ -632,19 +717,52 @@ fun UrlAdsPlaygroundScreen() {
                                     val candidateUrl = newUrlInput.trim()
                                     if (candidateUrl.isNotEmpty()) {
                                         val weightVal = metaWeight.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                                        val detectedPlatform = AffiliatePlatform.detect(candidateUrl)
+                                        val isAffiliate = metaContentType == AdContentType.AFFILIATE_CARD ||
+                                            detectedPlatform != AffiliatePlatform.OTHER ||
+                                            metaPrice.isNotBlank() ||
+                                            metaSold.isNotBlank() ||
+                                            metaShop.isNotBlank()
+                                        val effectiveType = if (isAffiliate && metaContentType == AdContentType.AUTO) {
+                                            AdContentType.AFFILIATE_CARD
+                                        } else {
+                                            metaContentType
+                                        }
+                                        val affiliateMeta = if (isAffiliate) {
+                                            AffiliateMetadata(
+                                                platform = detectedPlatform,
+                                                price = metaPrice.trim().takeIf { it.isNotEmpty() },
+                                                soldCount = metaSold.trim().takeIf { it.isNotEmpty() },
+                                                shopName = metaShop.trim().takeIf { it.isNotEmpty() },
+                                                imageUrl = metaImageUrl.trim().takeIf { it.isNotEmpty() },
+                                                videoUrl = metaVideoUrl.trim().takeIf { it.isNotEmpty() }
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                        val effectiveClick = metaClickUrl.trim().takeIf { it.isNotEmpty() }
+                                            ?: if (isAffiliate) candidateUrl else null
                                         val item = UrlAdItem(
                                             url = candidateUrl,
                                             title = metaTitle.trim().takeIf { it.isNotEmpty() },
-                                            ctaText = metaCta.trim().takeIf { it.isNotEmpty() },
-                                            clickUrl = metaClickUrl.trim().takeIf { it.isNotEmpty() },
+                                            ctaText = metaCta.trim().takeIf { it.isNotEmpty() }
+                                                ?: if (isAffiliate) detectedPlatform.defaultCtaText else null,
+                                            clickUrl = effectiveClick,
                                             weight = weightVal,
-                                            contentType = metaContentType
+                                            contentType = effectiveType,
+                                            clickBehavior = if (isAffiliate) ClickBehavior.EXTERNAL_BROWSER else null,
+                                            affiliate = affiliateMeta
                                         )
                                         sourceItems.add(item)
                                         newUrlInput = ""
                                         metaTitle = ""
                                         metaCta = ""
                                         metaClickUrl = ""
+                                        metaPrice = ""
+                                        metaSold = ""
+                                        metaShop = ""
+                                        metaImageUrl = ""
+                                        metaVideoUrl = ""
                                         applyConfiguration("Added URL item")
                                     }
                                 },
@@ -695,17 +813,59 @@ fun UrlAdsPlaygroundScreen() {
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                    val types = listOf(AdContentType.AUTO, AdContentType.WEB_PAGE, AdContentType.IMAGE)
-                                    types.forEachIndexed { idx, type ->
+                                    val types = listOf(
+                                        AdContentType.AUTO to "AUTO",
+                                        AdContentType.WEB_PAGE to "WEB",
+                                        AdContentType.IMAGE to "IMG",
+                                        AdContentType.AFFILIATE_CARD to "AFF"
+                                    )
+                                    types.forEachIndexed { idx, (type, label) ->
                                         SegmentedButton(
                                             selected = metaContentType == type,
                                             onClick = { metaContentType = type },
                                             shape = SegmentedButtonDefaults.itemShape(idx, types.size)
                                         ) {
-                                            Text(type.name, fontSize = 11.sp)
+                                            Text(label, fontSize = 11.sp, maxLines = 1)
                                         }
                                     }
                                 }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = metaPrice,
+                                        onValueChange = { metaPrice = it },
+                                        label = { Text("Price (21,8RB)") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedTextField(
+                                        value = metaSold,
+                                        onValueChange = { metaSold = it },
+                                        label = { Text("Sold (4RB+)") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = metaShop,
+                                    onValueChange = { metaShop = it },
+                                    label = { Text("Shop Name (optional)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = metaImageUrl,
+                                    onValueChange = { metaImageUrl = it },
+                                    label = { Text("Product Image URL (optional)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = metaVideoUrl,
+                                    onValueChange = { metaVideoUrl = it },
+                                    label = { Text("Product Video URL .mp4 (optional)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
 
@@ -729,8 +889,22 @@ fun UrlAdsPlaygroundScreen() {
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    val affiliateTag = item.affiliate?.let { meta ->
+                                        val pricePart = meta.price?.let { raw ->
+                                            if (raw.startsWith("Rp", ignoreCase = true) ||
+                                                raw.startsWith("$") ||
+                                                raw.equals("Gratis", ignoreCase = true) ||
+                                                raw.equals("Free", ignoreCase = true)
+                                            ) {
+                                                " $raw"
+                                            } else {
+                                                " Rp$raw"
+                                            }
+                                        }.orEmpty()
+                                        " • ${meta.platform.name}$pricePart"
+                                    }.orEmpty()
                                     Text(
-                                        text = "id=${item.id} • w:${item.weight} • ${item.contentType}" +
+                                        text = "id=${item.id} • w:${item.weight} • ${item.contentType}$affiliateTag" +
                                             (item.ctaText?.let { " • CTA:$it" } ?: ""),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,

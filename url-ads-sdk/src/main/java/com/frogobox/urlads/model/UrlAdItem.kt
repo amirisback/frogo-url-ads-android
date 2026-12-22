@@ -16,7 +16,8 @@ class UrlAdItem @JvmOverloads constructor(
     durationSeconds: Int? = null,
     weight: Int = 1,
     val contentType: AdContentType = AdContentType.AUTO,
-    val clickBehavior: ClickBehavior? = null
+    val clickBehavior: ClickBehavior? = null,
+    val affiliate: AffiliateMetadata? = null
 ) {
     /** Per-item close delay override, safely clamped to `0..5` seconds per Play Better Ads policy. */
     val durationSeconds: Int? = durationSeconds?.coerceIn(
@@ -40,7 +41,8 @@ class UrlAdItem @JvmOverloads constructor(
         durationSeconds: Int? = this.durationSeconds,
         weight: Int = this.weight,
         contentType: AdContentType = this.contentType,
-        clickBehavior: ClickBehavior? = this.clickBehavior
+        clickBehavior: ClickBehavior? = this.clickBehavior,
+        affiliate: AffiliateMetadata? = this.affiliate
     ): UrlAdItem = UrlAdItem(
         url = url,
         id = id,
@@ -50,7 +52,8 @@ class UrlAdItem @JvmOverloads constructor(
         durationSeconds = durationSeconds,
         weight = weight,
         contentType = contentType,
-        clickBehavior = clickBehavior
+        clickBehavior = clickBehavior,
+        affiliate = affiliate
     )
 
     override fun equals(other: Any?): Boolean {
@@ -64,7 +67,8 @@ class UrlAdItem @JvmOverloads constructor(
             durationSeconds == other.durationSeconds &&
             weight == other.weight &&
             contentType == other.contentType &&
-            clickBehavior == other.clickBehavior
+            clickBehavior == other.clickBehavior &&
+            affiliate == other.affiliate
     }
 
     override fun hashCode(): Int {
@@ -77,13 +81,14 @@ class UrlAdItem @JvmOverloads constructor(
         result = 31 * result + weight
         result = 31 * result + contentType.hashCode()
         result = 31 * result + (clickBehavior?.hashCode() ?: 0)
+        result = 31 * result + (affiliate?.hashCode() ?: 0)
         return result
     }
 
     override fun toString(): String =
         "UrlAdItem(id='$id', url='$url', title=$title, ctaText=$ctaText, " +
             "durationSeconds=$durationSeconds, weight=$weight, contentType=$contentType, " +
-            "clickBehavior=$clickBehavior)"
+            "clickBehavior=$clickBehavior, affiliate=$affiliate)"
 
     /**
      * Java-friendly Builder for constructing [UrlAdItem] with optional metadata.
@@ -97,6 +102,7 @@ class UrlAdItem @JvmOverloads constructor(
         private var weight: Int = 1
         private var contentType: AdContentType = AdContentType.AUTO
         private var clickBehavior: ClickBehavior? = null
+        private var affiliate: AffiliateMetadata? = null
 
         fun id(id: String): Builder = apply { this.id = id }
         fun title(title: String?): Builder = apply { this.title = title }
@@ -106,6 +112,7 @@ class UrlAdItem @JvmOverloads constructor(
         fun weight(weight: Int): Builder = apply { this.weight = weight.coerceAtLeast(1) }
         fun contentType(type: AdContentType): Builder = apply { this.contentType = type }
         fun clickBehavior(behavior: ClickBehavior?): Builder = apply { this.clickBehavior = behavior }
+        fun affiliate(metadata: AffiliateMetadata?): Builder = apply { this.affiliate = metadata }
 
         fun build(): UrlAdItem = UrlAdItem(
             url = url,
@@ -116,7 +123,8 @@ class UrlAdItem @JvmOverloads constructor(
             durationSeconds = durationSeconds,
             weight = weight,
             contentType = contentType,
-            clickBehavior = clickBehavior
+            clickBehavior = clickBehavior,
+            affiliate = affiliate
         )
     }
 

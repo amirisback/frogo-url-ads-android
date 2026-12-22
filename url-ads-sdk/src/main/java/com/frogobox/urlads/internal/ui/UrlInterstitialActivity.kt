@@ -39,6 +39,7 @@ import com.frogobox.urlads.internal.security.ExternalLaunchResult
 import com.frogobox.urlads.internal.security.ExternalUrlLauncher
 import com.frogobox.urlads.internal.security.UrlSanitizer
 import com.frogobox.urlads.internal.security.UrlValidationResult
+import com.frogobox.urlads.model.AdContentType
 import com.frogobox.urlads.model.ClickBehavior
 import com.frogobox.urlads.model.UrlAdError
 import com.frogobox.urlads.model.UrlAdErrorCode
@@ -52,6 +53,7 @@ internal class UrlInterstitialActivity : ComponentActivity() {
 
     private var session: InterstitialSession? = null
     private var webViewController: HardenedWebViewController? = null
+    private var affiliateCardView: AffiliateCardView? = null
     private var countdownController: CountdownController? = null
 
     private lateinit var outerRoot: FrameLayout
@@ -104,17 +106,20 @@ internal class UrlInterstitialActivity : ComponentActivity() {
         setupInsetsListener()
         setupBackNavigation()
         setupCountdown(activeSession, savedInstanceState)
-        setupWebView(activeSession)
 
         // Dispatch onAdShowed exactly once as the interstitial surface becomes active
         dispatchShowedOnce(activeSession)
 
-        // Anti-trap escape hatch: if loading stalls beyond 3s, unlock Close so user is never trapped
-        if (countdownController?.isUnlocked != true) {
-            mainHandler.postDelayed(loadingEscapeHatchRunnable, LOADING_ESCAPE_HATCH_MILLIS)
+        if (activeSession.resolvedContentType == AdContentType.AFFILIATE_CARD) {
+            setupAffiliateCard(activeSession)
+        } else {
+            setupWebView(activeSession)
+            // Anti-trap escape hatch: if loading stalls beyond 3s, unlock Close so user is never trapped
+            if (countdownController?.isUnlocked != true) {
+                mainHandler.postDelayed(loadingEscapeHatchRunnable, LOADING_ESCAPE_HATCH_MILLIS)
+            }
+            webViewController?.loadContent(activeSession.resolvedUrl, activeSession.resolvedContentType)
         }
-
-        webViewController?.loadContent(activeSession.resolvedUrl, activeSession.resolvedContentType)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -159,6 +164,8 @@ internal class UrlInterstitialActivity : ComponentActivity() {
         mainHandler.removeCallbacks(loadingEscapeHatchRunnable)
         countdownController?.stop()
         countdownController = null
+        affiliateCardView?.release()
+        affiliateCardView = null
         webViewController?.teardown()
         webViewController = null
 
@@ -249,9 +256,9 @@ internal class UrlInterstitialActivity : ComponentActivity() {
         }
         stageContainer.addView(topProgressBar)
 
-        // Z=4: Optional Bottom CTA Dock (only rendered when ctaText is non-blank)
+        // Z=4: Optional Bottom CTA Dock (hidden for native affiliate cards which include a primary CTA)
         val ctaText = activeSession.adItem.ctaText?.takeIf { it.isNotBlank() }
-        if (ctaText != null) {
+        if (ctaText != null && activeSession.resolvedContentType != AdContentType.AFFILIATE_CARD) {
             val dock = buildBottomCtaDock(activeSession, ctaText)
             ctaDock = dock
             stageContainer.addView(dock)
@@ -661,6 +668,14 @@ internal class UrlInterstitialActivity : ComponentActivity() {
             dockParams.rightMargin = insetRight + baseMargin
             dock.layoutParams = dockParams
         }
+
+        affiliateCardView?.applyInsets(
+            topPx = insetTop,
+            bottomPx = insetBottom,
+            leftPx = insetLeft,
+            rightPx = insetRight,
+            landscapeCompact = landscapeCompact
+        )
     }
 
     private fun setupBackNavigation() {
@@ -707,6 +722,83 @@ internal class UrlInterstitialActivity : ComponentActivity() {
             )
         } else if (delaySeconds == 0) {
             controller.unlockImmediately()
+        }
+    }
+
+    private fun setupAffiliateCard(activeSession: InterstitialSession) {
+        val cardView = AffiliateCardView(this).apply {
+            bind(
+                adItem = activeSession.adItem,
+                config = activeSession.configSnapshot,
+                resolvedUrl = activeSession.resolvedUrl,
+                onCtaClicked = { targetUrl ->
+                    handleAffiliateCardClick(activeSession, targetUrl)
+                }
+            )
+        }
+        affiliateCardView = cardView
+        webViewHost.addView(
+            cardView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        applyCurrentInsets()
+
+        hasRenderedContent = true
+        mainHandler.removeCallbacks(loadingEscapeHatchRunnable)
+        loadingOverlay.visibility = View.GONE
+        topProgressBar.visibility = View.GONE
+        startCountdownIfNeeded(activeSession)
+    }
+
+    private fun handleAffiliateCardClick(activeSession: InterstitialSession, rawTargetUrl: String) {
+        val validation = ExternalUrlLauncher.validateLaunchTarget(rawTargetUrl, activeSession.configSnapshot)
+        if (validation !is UrlValidationResult.Valid) {
+            val reason = (validation as UrlValidationResult.Invalid).reason
+            MainThreadDispatcher.post {
+                activeSession.showCallback?.onAdError(
+                    activeSession.adItem,
+                    UrlAdError(
+                        code = UrlAdErrorCode.WEB_RENDER_ERROR,
+                        message = "Blocked unsafe affiliate click URL: $reason"
+                    )
+                )
+            }
+            return
+        }
+
+        val targetUrl = validation.normalizedUrl
+        MainThreadDispatcher.post {
+            activeSession.showCallback?.onAdClicked(activeSession.adItem, targetUrl)
+        }
+
+        val behavior = activeSession.adItem.clickBehavior ?: ClickBehavior.EXTERNAL_BROWSER
+        when (behavior) {
+            ClickBehavior.EXTERNAL_BROWSER -> {
+                val result = ExternalUrlLauncher.launch(this, targetUrl, activeSession.configSnapshot)
+                if (result is ExternalLaunchResult.Failed) {
+                    MainThreadDispatcher.post {
+                        activeSession.showCallback?.onAdError(activeSession.adItem, result.error)
+                    }
+                }
+            }
+
+            ClickBehavior.IN_APP_WEBVIEW -> {
+                // Switch seamlessly to WebView only when caller explicitly forced IN_APP_WEBVIEW on the item
+                if (webViewController == null) {
+                    affiliateCardView?.release()
+                    affiliateCardView = null
+                    webViewHost.removeAllViews()
+                    setupWebView(activeSession)
+                    webViewController?.loadContent(targetUrl, AdContentType.WEB_PAGE)
+                } else {
+                    webViewController?.navigateInWebView(targetUrl)
+                }
+            }
+
+            ClickBehavior.CALLBACK_ONLY -> Unit
         }
     }
 

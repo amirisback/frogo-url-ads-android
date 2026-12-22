@@ -11,4 +11,11 @@
         <item quantity="other">Ad can be closed in %1$d seconds</item>
     </plurals>
     <string name="urlads_cd_ad_badge">Advertisement</string>
+    <string name="urlads_affiliate_sold_format">Terjual %1$s</string>
+    <string name="urlads_affiliate_shop_format">%1$s</string>
+    <string name="urlads_affiliate_default_title">Rekomendasi Produk Pilihan</string>
+    <string name="urlads_affiliate_cta_format">%1$s  →</string>
+    <string name="urlads_affiliate_highlight_label">PRODUK PILIHAN</string>
+    <string name="urlads_affiliate_playstore_hint">Aplikasi Resmi Google Play</string>
+    <string name="urlads_affiliate_loading_media">Memuat tampilan…</string>
 </resources>

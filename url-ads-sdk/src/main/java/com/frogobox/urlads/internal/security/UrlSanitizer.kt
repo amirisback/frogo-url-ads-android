@@ -29,6 +29,10 @@ internal object UrlSanitizer {
         ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"
     )
 
+    private val DIRECT_VIDEO_EXTENSIONS = setOf(
+        ".mp4", ".webm", ".m3u8"
+    )
+
     private val BLOCKED_DOWNLOAD_EXTENSIONS = setOf(
         ".apk", ".xapk", ".apks", ".aab", ".dex", ".jar", ".zip", ".exe", ".msi", ".dmg", ".sh", ".bat"
     )
@@ -154,9 +158,36 @@ internal object UrlSanitizer {
             }
         }
 
+        val safeAffiliate = item.affiliate?.let { meta ->
+            val safeImageUrl = meta.imageUrl?.let { rawImg ->
+                when (val imgCheck = validate(rawImg, config)) {
+                    is UrlValidationResult.Valid -> imgCheck.normalizedUrl
+                    is UrlValidationResult.Invalid -> null
+                }
+            }
+            val safeVideoUrl = meta.videoUrl?.let { rawVid ->
+                when (val vidCheck = validate(rawVid, config)) {
+                    is UrlValidationResult.Valid -> vidCheck.normalizedUrl
+                    is UrlValidationResult.Invalid -> null
+                }
+            }
+            val safeProductPageUrl = meta.productPageUrl?.let { rawPage ->
+                when (val pageCheck = validate(rawPage, config)) {
+                    is UrlValidationResult.Valid -> pageCheck.normalizedUrl
+                    is UrlValidationResult.Invalid -> null
+                }
+            }
+            meta.copy(
+                imageUrl = safeImageUrl,
+                videoUrl = safeVideoUrl,
+                productPageUrl = safeProductPageUrl
+            )
+        }
+
         return item.copy(
             url = urlCheck.normalizedUrl,
-            clickUrl = safeClickUrl
+            clickUrl = safeClickUrl,
+            affiliate = safeAffiliate
         )
     }
 
@@ -170,6 +201,15 @@ internal object UrlSanitizer {
             return false
         }
         return IMAGE_EXTENSIONS.any { ext -> path.endsWith(ext) }
+    }
+
+    fun isLikelyDirectVideoUrl(url: String): Boolean {
+        val path = try {
+            URI(url).path?.lowercase(Locale.ROOT).orEmpty()
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        return DIRECT_VIDEO_EXTENSIONS.any { ext -> path.endsWith(ext) }
     }
 
     fun isImageContentType(contentType: String?): Boolean {

@@ -1,6 +1,8 @@
 package com.frogobox.urlads.internal.security
 
 import com.frogobox.urlads.internal.ui.ImageHtmlWrapper
+import com.frogobox.urlads.model.AffiliateMetadata
+import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.UrlAdItem
 import com.frogobox.urlads.model.UrlAdsConfig
 import org.junit.Assert.assertEquals
@@ -154,6 +156,33 @@ class UrlSanitizerTest {
         val sanitized2 = UrlSanitizer.sanitizeItem(validWithCrossDomainClick, config)
         assertNotNull(sanitized2)
         assertNull(sanitized2?.clickUrl)
+
+        val affiliateWithBadImage = UrlAdItem(
+            id = "aff-1",
+            url = "https://ads.example.com/product",
+            affiliate = AffiliateMetadata(
+                platform = AffiliatePlatform.SHOPEE,
+                price = "21,8RB",
+                imageUrl = "javascript:alert(1)"
+            )
+        )
+        val sanitizedAff = UrlSanitizer.sanitizeItem(affiliateWithBadImage, config)
+        assertNotNull(sanitizedAff)
+        assertNull(sanitizedAff?.affiliate?.imageUrl)
+
+        val affiliateWithValidImage = UrlAdItem(
+            id = "aff-2",
+            url = "https://ads.example.com/product",
+            affiliate = AffiliateMetadata(
+                platform = AffiliatePlatform.TIKTOK,
+                price = "39.000",
+                imageUrl = "https://cdn.example.com/cover.webp",
+                productPageUrl = "https://evil-example.com/phish"
+            )
+        )
+        val sanitizedAff2 = UrlSanitizer.sanitizeItem(affiliateWithValidImage, config)
+        assertEquals("https://cdn.example.com/cover.webp", sanitizedAff2?.affiliate?.imageUrl)
+        assertNull(sanitizedAff2?.affiliate?.productPageUrl)
     }
 
     @Test

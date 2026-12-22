@@ -46,6 +46,17 @@ internal object UrlAdsRuntime {
         }
     )
 
+    val mediaExecutor: ExecutorService = Executors.newFixedThreadPool(
+        2,
+        object : ThreadFactory {
+            private val threadIndex = AtomicInteger(1)
+            override fun newThread(r: Runnable): Thread =
+                Thread(r, "url-ads-media-${threadIndex.getAndIncrement()}").apply {
+                    isDaemon = true
+                }
+        }
+    )
+
     fun initialize(context: Context, config: UrlAdsConfig) {
         val appContext = context.applicationContext ?: context
         appContextRef.set(appContext)

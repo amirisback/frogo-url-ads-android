@@ -7,11 +7,14 @@ import android.content.Intent
 import com.frogobox.urlads.internal.engine.FallbackLoadCoordinator
 import com.frogobox.urlads.internal.engine.FrequencyCapManager
 import com.frogobox.urlads.internal.engine.LoadOutcome
+import com.frogobox.urlads.internal.engine.OpenGraphMetadataFetcher
 import com.frogobox.urlads.internal.engine.PreparedAd
 import com.frogobox.urlads.internal.lifecycle.ActivityStateGuard
 import com.frogobox.urlads.internal.lifecycle.MainThreadDispatcher
 import com.frogobox.urlads.internal.lifecycle.UrlAdsRuntime
+import com.frogobox.urlads.internal.ui.SafeImageLoader
 import com.frogobox.urlads.internal.ui.UrlInterstitialActivity
+import com.frogobox.urlads.model.AdContentType
 import com.frogobox.urlads.model.UrlAdError
 import com.frogobox.urlads.model.UrlAdErrorCode
 import com.frogobox.urlads.model.UrlAdItem
@@ -114,6 +117,9 @@ class UrlInterstitialAd(context: Context) {
                 when (outcome) {
                     is LoadOutcome.Loaded -> {
                         preparedAdRef.set(outcome.preparedAd)
+                        if (outcome.preparedAd.resolvedContentType == AdContentType.AFFILIATE_CARD) {
+                            prefetchAffiliateMedia(outcome.preparedAd, config)
+                        }
                         MainThreadDispatcher.post {
                             if (!destroyedFlag.get()) {
                                 callback?.onAdLoaded(outcome.preparedAd.adItem)
@@ -303,6 +309,29 @@ class UrlInterstitialAd(context: Context) {
         loadingFlag.set(false)
         preparedAdRef.set(null)
         activeLoadFutureRef.getAndSet(null)?.cancel(true)
+    }
+
+    private fun prefetchAffiliateMedia(
+        preparedAd: PreparedAd,
+        config: com.frogobox.urlads.model.UrlAdsConfig
+    ) {
+        UrlAdsRuntime.mediaExecutor.submit {
+            if (destroyedFlag.get()) return@submit
+            val meta = preparedAd.adItem.affiliate
+            val explicitImage = meta?.imageUrl?.takeIf { it.isNotBlank() }
+            val imageToWarm = if (explicitImage != null) {
+                explicitImage
+            } else {
+                val candidates = buildList {
+                    meta?.productPageUrl?.takeIf { it.isNotBlank() }?.let(::add)
+                    add(preparedAd.resolvedUrl)
+                }
+                OpenGraphMetadataFetcher.fetchBest(candidates, config)?.imageUrl
+            }
+            if (imageToWarm != null && !destroyedFlag.get()) {
+                SafeImageLoader.prefetch(imageToWarm, config)
+            }
+        }
     }
 
     private fun dispatchLoadFailure(

@@ -1,6 +1,8 @@
 package com.frogobox.urlads.internal.engine
 
 import com.frogobox.urlads.model.AdContentType
+import com.frogobox.urlads.model.AffiliateMetadata
+import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.RotationStrategy
 import com.frogobox.urlads.model.UrlAdErrorCode
 import com.frogobox.urlads.model.UrlAdItem
@@ -149,5 +151,81 @@ class FallbackLoadCoordinatorTest {
         val outcome = coordinator.executeLoad(listOf(ad1, ad2, ad3), config, isCancelled = { cancelled })
         assertEquals(LoadOutcome.Cancelled, outcome)
         assertEquals(1, tried.size)
+    }
+
+    @Test
+    fun affiliateCardSkipsHttpPreflightAndResolvesImmediately() {
+        var proberCalls = 0
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { _, _ ->
+                proberCalls++
+                ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not probe affiliate card")
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(AffiliatePlatform.ALL_DOMAINS)
+            .build()
+
+        val shopeeAuto = UrlAdItem(
+            id = "shopee_1",
+            url = "https://s.shopee.co.id/2BHPtm46t8",
+            title = "Hijab Instan",
+            affiliate = AffiliateMetadata(platform = AffiliatePlatform.SHOPEE, price = "21,8RB")
+        )
+        val outcome = coordinator.executeLoad(listOf(shopeeAuto), config)
+        assertTrue(outcome is LoadOutcome.Loaded)
+        val loaded = outcome as LoadOutcome.Loaded
+        assertEquals(AdContentType.AFFILIATE_CARD, loaded.preparedAd.resolvedContentType)
+        assertEquals("https://s.shopee.co.id/2BHPtm46t8", loaded.preparedAd.resolvedUrl)
+        assertEquals(0, proberCalls)
+    }
+
+    @Test
+    fun affiliateCardStillRejectsDisallowedDomainOrScheme() {
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { url, _ -> ProbeResult.Success(url, 200, "text/html") }
+        )
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(AffiliatePlatform.SHOPEE.defaultDomains)
+            .build()
+
+        val disallowed = UrlAdItem(
+            id = "bad_aff",
+            url = "https://evil-shopee.co.id/phish",
+            contentType = AdContentType.AFFILIATE_CARD
+        )
+        val outcome = coordinator.executeLoad(listOf(disallowed), config)
+        assertTrue(outcome is LoadOutcome.Failed)
+    }
+
+    @Test
+    fun playStorePromoCardResolvesImmediatelyWithinAllDomains() {
+        var proberCalls = 0
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { _, _ ->
+                proberCalls++
+                ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not probe Play Store card")
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(AffiliatePlatform.ALL_DOMAINS)
+            .build()
+
+        val playUrl = "https://play.google.com/store/apps/details?id=com.cocopocinki.piano.tiles.game.beatpulsetilepianorhythm"
+        val playItem = UrlAdItem(
+            id = "playstore_1",
+            url = playUrl,
+            title = "Beat Pulse Tile: Piano Rhythm",
+            affiliate = AffiliateMetadata(platform = AffiliatePlatform.PLAY_STORE, price = "Gratis")
+        )
+        val outcome = coordinator.executeLoad(listOf(playItem), config)
+        assertTrue(outcome is LoadOutcome.Loaded)
+        val loaded = outcome as LoadOutcome.Loaded
+        assertEquals(AdContentType.AFFILIATE_CARD, loaded.preparedAd.resolvedContentType)
+        assertEquals(playUrl, loaded.preparedAd.resolvedUrl)
+        assertEquals(0, proberCalls)
     }
 }

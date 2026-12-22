@@ -2,6 +2,7 @@ package com.frogobox.urlads.internal.engine
 
 import com.frogobox.urlads.internal.security.UrlAdsLogger
 import com.frogobox.urlads.internal.security.UrlSanitizer
+import com.frogobox.urlads.internal.security.UrlValidationResult
 import com.frogobox.urlads.model.AdContentType
 import com.frogobox.urlads.model.UrlAdError
 import com.frogobox.urlads.model.UrlAdErrorCode
@@ -57,6 +58,34 @@ internal class FallbackLoadCoordinator(
             ) ?: break
 
             triedIds.add(candidate.id)
+
+            val shouldRenderAsAffiliateCard = candidate.contentType == AdContentType.AFFILIATE_CARD ||
+                (candidate.contentType == AdContentType.AUTO && candidate.affiliate != null)
+            if (shouldRenderAsAffiliateCard) {
+                when (val check = UrlSanitizer.validate(candidate.url, config)) {
+                    is UrlValidationResult.Valid -> {
+                        if (isCancelled()) return LoadOutcome.Cancelled
+                        return LoadOutcome.Loaded(
+                            PreparedAd(
+                                adItem = candidate,
+                                resolvedUrl = check.normalizedUrl,
+                                resolvedContentType = AdContentType.AFFILIATE_CARD
+                            )
+                        )
+                    }
+
+                    is UrlValidationResult.Invalid -> {
+                        failures.add(
+                            ProbeResult.Failure(
+                                errorCode = UrlAdErrorCode.EMPTY_OR_INVALID_SOURCES,
+                                message = check.reason
+                            )
+                        )
+                    }
+                }
+                continue
+            }
+
             UrlAdsLogger.d(
                 "Attempt $attempt/$maxAttempts probing id=${candidate.id} " +
                     "url=${UrlSanitizer.redactForLogging(candidate.url)}"
@@ -68,7 +97,8 @@ internal class FallbackLoadCoordinator(
                     val resolvedType = resolveContentType(
                         declaredType = candidate.contentType,
                         resolvedUrl = result.resolvedUrl,
-                        httpContentType = result.contentType
+                        httpContentType = result.contentType,
+                        hasAffiliateMetadata = candidate.affiliate != null
                     )
                     return LoadOutcome.Loaded(
                         PreparedAd(
@@ -128,18 +158,19 @@ internal class FallbackLoadCoordinator(
     internal fun resolveContentType(
         declaredType: AdContentType,
         resolvedUrl: String,
-        httpContentType: String?
+        httpContentType: String?,
+        hasAffiliateMetadata: Boolean = false
     ): AdContentType = when (declaredType) {
         AdContentType.IMAGE -> AdContentType.IMAGE
         AdContentType.WEB_PAGE -> AdContentType.WEB_PAGE
+        AdContentType.AFFILIATE_CARD -> AdContentType.AFFILIATE_CARD
         AdContentType.VIDEO -> AdContentType.VIDEO
         AdContentType.AUTO -> {
-            if (UrlSanitizer.isImageContentType(httpContentType) ||
-                UrlSanitizer.isLikelyImageUrl(resolvedUrl)
-            ) {
-                AdContentType.IMAGE
-            } else {
-                AdContentType.WEB_PAGE
+            when {
+                hasAffiliateMetadata -> AdContentType.AFFILIATE_CARD
+                UrlSanitizer.isImageContentType(httpContentType) ||
+                    UrlSanitizer.isLikelyImageUrl(resolvedUrl) -> AdContentType.IMAGE
+                else -> AdContentType.WEB_PAGE
             }
         }
     }
