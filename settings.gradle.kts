@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "mobile-ads-sdk-url-base"
+rootProject.name = "frogo-url-ads-android"
 include(":app", ":url-ads-sdk")

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Mobile Ads SDK — URL Base (v1.0.0) Documentation Interactivity
+   Frogo URL Ads (v1.0.0) Documentation Interactivity
    Pure vanilla ES2020 — zero build step, works offline & on GitHub Pages
    ========================================================================== */
 

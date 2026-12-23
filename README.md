@@ -1,23 +1,23 @@
 <div align="center">
 
-# Mobile Ads SDK — URL Base
+# Frogo URL Ads
 
 **Zero-tracking, security-hardened Android Interstitial Ads SDK driven by your own URLs — supporting hardened Web Pages, Direct Images, and 15 Native Affiliate Card variants.**
 
-[![GitHub Pages Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-1D4ED8?style=flat-square&logo=githubpages&logoColor=white)](https://amirisback.github.io/mobile-ads-sdk-url-base/)
-[![Version](https://img.shields.io/badge/Version-v1.0.0-0F172A?style=flat-square)](https://github.com/amirisback/mobile-ads-sdk-url-base/releases)
-[![JitPack](https://jitpack.io/v/amirisback/mobile-ads-sdk-url-base.svg)](https://jitpack.io/#amirisback/mobile-ads-sdk-url-base)
-[![Android CI](https://github.com/amirisback/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml/badge.svg)](https://github.com/amirisback/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml)
-[![minSdk](https://img.shields.io/badge/minSdk-24-166534?style=flat-square&logo=android&logoColor=white)](https://amirisback.github.io/mobile-ads-sdk-url-base/#installation)
-[![Zero Tracking](https://img.shields.io/badge/Privacy-Zero%20Tracking-15803D?style=flat-square)](https://amirisback.github.io/mobile-ads-sdk-url-base/#data-safety)
+[![GitHub Pages Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-1D4ED8?style=flat-square&logo=githubpages&logoColor=white)](https://amirisback.github.io/frogo-url-ads-android/)
+[![Version](https://img.shields.io/badge/Version-v1.0.0-0F172A?style=flat-square)](https://github.com/amirisback/frogo-url-ads-android/releases)
+[![JitPack](https://jitpack.io/v/amirisback/frogo-url-ads-android.svg)](https://jitpack.io/#amirisback/frogo-url-ads-android)
+[![Android CI](https://github.com/amirisback/frogo-url-ads-android/actions/workflows/android-ci.yml/badge.svg)](https://github.com/amirisback/frogo-url-ads-android/actions/workflows/android-ci.yml)
+[![minSdk](https://img.shields.io/badge/minSdk-24-166534?style=flat-square&logo=android&logoColor=white)](https://amirisback.github.io/frogo-url-ads-android/#installation)
+[![Zero Tracking](https://img.shields.io/badge/Privacy-Zero%20Tracking-15803D?style=flat-square)](https://amirisback.github.io/frogo-url-ads-android/#data-safety)
 
-[**Documentation & Interactive API Reference**](https://amirisback.github.io/mobile-ads-sdk-url-base/) · [**Live Running Examples**](#live-running-examples) · [**Quick Start**](#quick-start) · [**Best Practices**](#production-best-practices-do--dont) · [**Data Safety**](#google-play-console-data-safety-declaration-template)
+[**Documentation & Interactive API Reference**](https://amirisback.github.io/frogo-url-ads-android/) · [**Live Running Examples**](#live-running-examples) · [**Quick Start**](#quick-start) · [**Best Practices**](#production-best-practices-do--dont) · [**Data Safety**](#google-play-console-data-safety-declaration-template)
 
 </div>
 
 ---
 
-> **Full Interactive Documentation Portal:** Browse the searchable API reference, interactive code switchers, 15 native card variant matrix, and full-screen screenshot lightbox at **[https://amirisback.github.io/mobile-ads-sdk-url-base/](https://amirisback.github.io/mobile-ads-sdk-url-base/)**.
+> **Full Interactive Documentation Portal:** Browse the searchable API reference, interactive code switchers, 15 native card variant matrix, and full-screen screenshot lightbox at **[https://amirisback.github.io/frogo-url-ads-android/](https://amirisback.github.io/frogo-url-ads-android/)**.
 
 ## Live Running Examples
 
@@ -54,7 +54,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   </tr>
 </table>
 
-> See all **7 full-resolution captures** (including **[Security Sanitization & Event Console](docs/assets/screenshots/07_event_console_security.png)**) with interactive zoom lightbox and paired Kotlin snippets on **[Live Running Showcase](https://amirisback.github.io/mobile-ads-sdk-url-base/#showcase)**.
+> See all **7 full-resolution captures** (including **[Security Sanitization & Event Console](docs/assets/screenshots/07_event_console_security.png)**) with interactive zoom lightbox and paired Kotlin snippets on **[Live Running Showcase](https://amirisback.github.io/frogo-url-ads-android/#showcase)**.
 
 ---
 
@@ -91,7 +91,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.amirisback:mobile-ads-sdk-url-base:1.0.0")
+    implementation("com.github.amirisback:frogo-url-ads-android:1.0.0")
 }
 ```
 
@@ -111,13 +111,13 @@ dependencyResolutionManagement {
 
 // app/build.gradle
 dependencies {
-    implementation 'com.github.amirisback:mobile-ads-sdk-url-base:1.0.0'
+    implementation 'com.github.amirisback:frogo-url-ads-android:1.0.0'
 }
 ```
 
 </details>
 
-> **Note:** The Maven/JitPack coordinate is `com.github.amirisback:mobile-ads-sdk-url-base:1.0.0`. The Kotlin/Java package namespace remains `com.frogobox.urlads` so existing imports remain 100% compatible.
+> **Note:** The Maven/JitPack coordinate is `com.github.amirisback:frogo-url-ads-android:1.0.0`. The Kotlin/Java package namespace remains `com.frogobox.urlads` so existing imports remain 100% compatible.
 
 ---
 
@@ -288,7 +288,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | `blockedDomains` | `emptySet()` | Denylist always taking precedence over `allowedDomains`. |
 | `enableDebugLogging` | `false` | Logs query-redacted URLs to Logcat tag `UrlAdsSdk`. |
 
-> See the full searchable API reference (`UrlAdItem`, `AffiliateMetadata`, all 9 `AffiliatePlatform` entries, all 10 `UrlAdErrorCode` entries, and SDK methods) at **[amirisback.github.io/mobile-ads-sdk-url-base/#api-reference](https://amirisback.github.io/mobile-ads-sdk-url-base/#api-reference)**.
+> See the full searchable API reference (`UrlAdItem`, `AffiliateMetadata`, all 9 `AffiliatePlatform` entries, all 10 `UrlAdErrorCode` entries, and SDK methods) at **[amirisback.github.io/frogo-url-ads-android/#api-reference](https://amirisback.github.io/frogo-url-ads-android/#api-reference)**.
 
 ---
 
@@ -301,13 +301,13 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | **Google Play Ads Policy** | Show only at natural pauses (level complete, task finish), set `cooldownSeconds >= 60` + `maxImpressionsPerSession`, keep `0–5s` close delay. | Trigger interstitials on cold launch, intercept Back/Exit presses, or ambush active navigation taps. |
 | **Fallback Resilience** | Provide multiple ranked URLs (`maxFallbackAttempts = 2..3`) and continue user flow seamlessly on load/show errors. | Block screen navigation waiting on network probes or retry `load()` in a tight error loop. |
 
-> **Google Play Families Policy Notice:** `mobile-ads-sdk-url-base` is **not** a Google Play Families Self-Certified Ad SDK. Apps targeting children or families must only serve first-party, child-safe house URLs with zero behavioral trackers. Full guide: **[Best Practices & Play Policy](https://amirisback.github.io/mobile-ads-sdk-url-base/#best-practices)**.
+> **Google Play Families Policy Notice:** `frogo-url-ads-android` is **not** a Google Play Families Self-Certified Ad SDK. Apps targeting children or families must only serve first-party, child-safe house URLs with zero behavioral trackers. Full guide: **[Best Practices & Play Policy](https://amirisback.github.io/frogo-url-ads-android/#best-practices)**.
 
 ---
 
 ## Google Play Console Data Safety Declaration Template
 
-| Play Console Question | Core SDK (`com.github.amirisback:mobile-ads-sdk-url-base`) | Host Developer Responsibility |
+| Play Console Question | Core SDK (`com.github.amirisback:frogo-url-ads-android`) | Host Developer Responsibility |
 |---|---|---|
 | **Data collected by SDK** | **None** | Audit destination landing pages supplied by your app |
 | **Data shared with third parties** | **None** | Declare any trackers/analytics hosted on sponsor URLs |
@@ -334,7 +334,7 @@ Run `:app` on a physical device or emulator to test all **8 built-in QA presets*
 
 ## Privacy Policy, Security & License
 
-- **Documentation Portal:** [https://amirisback.github.io/mobile-ads-sdk-url-base/](https://amirisback.github.io/mobile-ads-sdk-url-base/)
+- **Documentation Portal:** [https://amirisback.github.io/frogo-url-ads-android/](https://amirisback.github.io/frogo-url-ads-android/)
 - **Privacy Policy:** [PRIVACY-POLICY.md](PRIVACY-POLICY.md)
 - **Security Policy:** [SECURITY.md](SECURITY.md)
 - **License:** [LICENSE](LICENSE)
