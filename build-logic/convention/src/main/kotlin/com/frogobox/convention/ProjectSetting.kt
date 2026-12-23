@@ -14,7 +14,7 @@ object ProjectSetting {
 
     // Library Publishing Metadata
     const val LIBRARY_NAMESPACE = "com.frogobox.urlads"
-    const val LIBRARY_GROUP_ID = "com.github.frogobox"
+    const val LIBRARY_GROUP_ID = "com.github.amirisback"
     const val LIBRARY_ARTIFACT_ID = "mobile-ads-sdk-url-base"
     const val LIBRARY_VERSION = "$VERSION_MAJOR.$VERSION_MINOR.$VERSION_PATCH"
 

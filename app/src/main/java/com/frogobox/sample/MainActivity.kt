@@ -296,7 +296,7 @@ private fun presetWebValid(): List<UrlAdItem> = listOf(
 private fun presetHybridImage(): List<UrlAdItem> = listOf(
     UrlAdItem(
         id = "img-kotlin",
-        url = "https://developer.android.com/static/images/brand/Android_Robot.png",
+        url = "https://developer.android.com/static/images/social/android-developers.png",
         title = "Direct Image Creative",
         ctaText = "Learn More",
         clickUrl = "https://developer.android.com",

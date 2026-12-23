@@ -1,33 +1,85 @@
-# Mobile Ads SDK — URL Base (`mobile-ads-sdk-url-base`)
+<div align="center">
 
-[![Android CI](https://github.com/frogobox/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml/badge.svg)](https://github.com/frogobox/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml)
-[![JitPack](https://jitpack.io/v/frogobox/mobile-ads-sdk-url-base.svg)](https://jitpack.io/#frogobox/mobile-ads-sdk-url-base)
+# Mobile Ads SDK — URL Base
 
-Lightweight, security-hardened Android Interstitial Ads SDK powered directly by **developer-supplied URLs** (landing pages, direct sponsor promos, cross-promotion links, or direct image creatives) — with zero third-party ad-server dependency, zero tracking, and an AdMob-like `initialize -> load -> isReady -> show` API.
+**Zero-tracking, security-hardened Android Interstitial Ads SDK driven by your own URLs — supporting hardened Web Pages, Direct Images, and 15 Native Affiliate Card variants.**
+
+[![GitHub Pages Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-1D4ED8?style=flat-square&logo=githubpages&logoColor=white)](https://amirisback.github.io/mobile-ads-sdk-url-base/)
+[![Version](https://img.shields.io/badge/Version-v1.0.0-0F172A?style=flat-square)](https://github.com/amirisback/mobile-ads-sdk-url-base/releases)
+[![JitPack](https://jitpack.io/v/amirisback/mobile-ads-sdk-url-base.svg)](https://jitpack.io/#amirisback/mobile-ads-sdk-url-base)
+[![Android CI](https://github.com/amirisback/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml/badge.svg)](https://github.com/amirisback/mobile-ads-sdk-url-base/actions/workflows/android-ci.yml)
+[![minSdk](https://img.shields.io/badge/minSdk-24-166534?style=flat-square&logo=android&logoColor=white)](https://amirisback.github.io/mobile-ads-sdk-url-base/#installation)
+[![Zero Tracking](https://img.shields.io/badge/Privacy-Zero%20Tracking-15803D?style=flat-square)](https://amirisback.github.io/mobile-ads-sdk-url-base/#data-safety)
+
+[**Documentation & Interactive API Reference**](https://amirisback.github.io/mobile-ads-sdk-url-base/) · [**Live Running Examples**](#live-running-examples) · [**Quick Start**](#quick-start) · [**Best Practices**](#production-best-practices-do--dont) · [**Data Safety**](#google-play-console-data-safety-declaration-template)
+
+</div>
+
+---
+
+> **Full Interactive Documentation Portal:** Browse the searchable API reference, interactive code switchers, 15 native card variant matrix, and full-screen screenshot lightbox at **[https://amirisback.github.io/mobile-ads-sdk-url-base/](https://amirisback.github.io/mobile-ads-sdk-url-base/)**.
+
+## Live Running Examples
+
+Real running captures from `:app` (**URL Ads Playground**) rendered on Android (`1080×2400`):
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/01_playground_dashboard.png" width="210" alt="URL Ads Playground Dashboard" /><br />
+      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; 8 QA presets</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/02_interstitial_web_page.png" width="210" alt="Web Page Interstitial" /><br />
+      <sub><b>2. Web Page Interstitial</b><br />Hardened WebView + 0–5s ring</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/03_interstitial_direct_image.png" width="210" alt="Direct Image Creative" /><br />
+      <sub><b>3. Direct Image Stage</b><br />Dark #0B0D12 backdrop, zero Glide/Coil</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/04_interstitial_shopee_affiliate.png" width="210" alt="Shopee Affiliate Card" /><br />
+      <sub><b>4. Shopee / TikTok Affiliate</b><br />5 native &amp; playable variants + CSV</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/05_interstitial_play_store.png" width="210" alt="Google Play Store Promo Card" /><br />
+      <sub><b>5. Google Play Store Promo</b><br />5 app-promo variants + OG prefetch</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/06_interstitial_social_creator.png" width="210" alt="Social and Creator Promo Card" /><br />
+      <sub><b>6. Social &amp; Creator Card</b><br />YouTube, TikTok, IG, X, Lynk.id</sub>
+    </td>
+  </tr>
+</table>
+
+> See all **7 full-resolution captures** (including **[Security Sanitization & Event Console](docs/assets/screenshots/07_event_console_security.png)**) with interactive zoom lightbox and paired Kotlin snippets on **[Live Running Showcase](https://amirisback.github.io/mobile-ads-sdk-url-base/#showcase)**.
+
+---
 
 ## Key Features (v1.0.0)
 
-- **Zero Ad-Server Dependency:** Supply URLs from hardcoded lists, Firebase Remote Config, Firestore, or your own backend API and swap them dynamically at runtime.
-- **AdMob-Like Lifecycle:** Familiar `UrlAdsSdk.initialize(...)`, `UrlInterstitialAd.load(...)`, `isReady`, and `show(activity, callback)` ergonomics for both **Kotlin (Jetpack Compose & XML)** and **Java**.
-- **Web Page & Direct Image Creatives:** Renders interactive landing pages in a hardened `WebView` and automatically wraps direct image URLs (`AdContentType.IMAGE` or detected `image/*` / `.png/.jpg/.webp/.gif`) in a dark-backdrop (`#0B0D12`) aspect-fit stage — without pulling Glide or Coil.
-- **Delivery Controls Built-In:**
-  - **Rotation Strategies:** `SEQUENTIAL`, `RANDOM` (non-repeating), and `WEIGHTED`.
-  - **Automatic Fallback:** Preflight HTTP probing detects dead links (`4xx`/`5xx`), SSL errors, blocked redirects, and timeouts before showing, automatically retrying up to `maxFallbackAttempts`.
-  - **In-Memory Frequency Capping & Cooldown:** Enforces `cooldownSeconds` and `maxImpressionsPerSession` using a monotonic clock (`SystemClock.elapsedRealtime()`).
-- **Security-First & Play Store Compliant:**
-  - Default **HTTPS-only** (`allowHttp = false`) with optional `allowedDomains` & `blockedDomains` enforced on initial URLs, every redirect hop, and every ad click.
-  - Hardened `WebView`: zero `@JavascriptInterface`, `allowFileAccess = false`, `allowContentAccess = false`, `MIXED_CONTENT_NEVER_ALLOW`, Google Safe Browsing enabled, third-party cookies disabled, strict SSL cancellation (`handler.cancel()`), blocked JS alert/prompt/permission dialogs, blocked auto-downloads, and `hasGesture()` click enforcement.
-  - Edge-to-edge `UrlInterstitialActivity` (`android:exported="false"`) respecting display cutouts & system bar insets, transparent `"Ad"` badge, `0–5s` Better Ads countdown ring transitioning in-place into a `48dp × 48dp` Close button (`filterTouchesWhenObscured = true`).
-- **Tiny Footprint:** Pure Android View core library (`minSdk 24`, `compileSdk 37`) depending only on `androidx.core:core-ktx`, `androidx.activity:activity`, and `androidx.webkit:webkit` — zero Compose, AppCompat, Material, OkHttp, or image-loader bloat.
+- **Zero Ad-Server Dependency:** Supply URLs from static lists, CSV exports, Firebase Remote Config, Firestore, or your own backend API and swap them atomically at runtime (`UrlAdsSdk.updateSources` / `updateUrls`).
+- **AdMob-Like Lifecycle:** Familiar `UrlAdsSdk.initialize(...)` -> `UrlInterstitialAd.load(...)` -> `isReady` -> `show(activity, callback)` -> `destroy()` ergonomics for **Kotlin**, **Jetpack Compose**, and **Java**.
+- **Native Affiliate Cards (15 Non-Repeating Variants across 3 Families):**
+  - **Shopee & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
+  - **Google Play Store (5):** 3 editorial layouts (`AMBIENT_CENTER_ICON`, `PLAY_STORE_LISTING`, `EMERALD_ACCENT_CARD`) + 2 playable mini-games (`PLAYABLE_TAP_RHYTHM`, `PLAYABLE_TRY_SLIDER`).
+  - **Social & Creator (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
+- **9 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`.
+- **Zero-Dependency RFC-4180 CSV Import (`AffiliateCsvParser`):** Parses Shopee & TikTok Affiliate CSV exports directly into `UrlAdItem` entries while stripping private `Komisi` / `Commission` columns automatically.
+- **Web Page, Direct Image & Video Fallback:** Renders landing pages in a hardened `WebView`, frames `image/*` URLs on a `#0B0D12` dark stage without Glide/Coil, and handles `AdContentType.VIDEO` via WebView fallback in v1.0.0.
+- **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
+- **Security-First & Tiny Footprint:** Default HTTPS-only (`allowHttp = false`), dot-boundary `allowedDomains` / `blockedDomains`, zero `@JavascriptInterface`, Safe Browsing, strict SSL cancel, `hasGesture()` click gating, `filterTouchesWhenObscured = true`, `minSdk 24`, pure Android View core (`~358 KB` release AAR).
 
 ---
 
 ## Installation (JitPack)
 
-### Step 1. Add JitPack Repository
+### Kotlin DSL (`settings.gradle.kts` & `app/build.gradle.kts`)
 
-#### Kotlin DSL (`settings.gradle.kts`)
 ```kotlin
+// settings.gradle.kts
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -36,10 +88,18 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")
     }
 }
+
+// app/build.gradle.kts
+dependencies {
+    implementation("com.github.amirisback:mobile-ads-sdk-url-base:1.0.0")
+}
 ```
 
-#### Groovy (`settings.gradle`)
+<details>
+<summary>Groovy DSL (<code>settings.gradle</code> &amp; <code>app/build.gradle</code>)</summary>
+
 ```groovy
+// settings.gradle
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -48,42 +108,28 @@ dependencyResolutionManagement {
         maven { url 'https://jitpack.io' }
     }
 }
-```
 
-### Step 2. Add the SDK Dependency
-
-#### Kotlin DSL (`app/build.gradle.kts`)
-```kotlin
+// app/build.gradle
 dependencies {
-    implementation("com.github.frogobox:mobile-ads-sdk-url-base:1.0.0")
+    implementation 'com.github.amirisback:mobile-ads-sdk-url-base:1.0.0'
 }
 ```
 
-#### Groovy (`app/build.gradle`)
-```groovy
-dependencies {
-    implementation 'com.github.frogobox:mobile-ads-sdk-url-base:1.0.0'
-}
-```
+</details>
+
+> **Note:** The Maven/JitPack coordinate is `com.github.amirisback:mobile-ads-sdk-url-base:1.0.0`. The Kotlin/Java package namespace remains `com.frogobox.urlads` so existing imports remain 100% compatible.
 
 ---
 
 ## Quick Start
 
-### Kotlin (Jetpack Compose / Modern Android)
+### Kotlin (Application + Activity)
 
 ```kotlin
-import com.frogobox.urlads.api.UrlAdsSdk
-import com.frogobox.urlads.api.UrlInterstitialAd
-import com.frogobox.urlads.api.UrlInterstitialLoadCallback
-import com.frogobox.urlads.api.UrlInterstitialShowCallback
-import com.frogobox.urlads.model.AdContentType
-import com.frogobox.urlads.model.ClickBehavior
-import com.frogobox.urlads.model.RotationStrategy
-import com.frogobox.urlads.model.UrlAdError
-import com.frogobox.urlads.model.UrlAdItem
+import com.frogobox.urlads.api.*
+import com.frogobox.urlads.model.*
 
-// 1. Initialize once (e.g., Application.onCreate)
+// 1. Initialize once in Application.onCreate()
 UrlAdsSdk.initialize(applicationContext) {
     adSources = listOf(
         UrlAdItem(
@@ -105,69 +151,74 @@ UrlAdsSdk.initialize(applicationContext) {
             weight = 1
         )
     )
-    // Or use simple URL strings:
-    // urls = listOf("https://promo.example.com/a", "https://promo.example.com/b")
-
     rotationStrategy = RotationStrategy.WEIGHTED
     clickBehavior = ClickBehavior.EXTERNAL_BROWSER
-    defaultCloseDelaySeconds = 3      // Clamped to 0..5s (Play Store Better Ads)
+    defaultCloseDelaySeconds = 3      // Clamped to 0..5s
     loadTimeoutMillis = 10_000L       // Clamped to 3_000..30_000ms
     maxFallbackAttempts = 2           // Clamped to 0..5
     cooldownSeconds = 60
     maxImpressionsPerSession = 5
-    allowHttp = false                 // HTTPS-only by default
+    allowHttp = false
     allowedDomains = setOf("example.com", "play.google.com")
-    blockedDomains = emptySet()
     enableDebugLogging = BuildConfig.DEBUG
 }
 
 // 2. Preload before a natural transition point
-val interstitial = UrlInterstitialAd(this)
+val interstitial = UrlInterstitialAd(applicationContext)
 interstitial.load(object : UrlInterstitialLoadCallback {
-    override fun onAdLoaded(adItem: UrlAdItem) {
-        // interstitial.isReady == true
-    }
-
-    override fun onAdFailedToLoad(error: UrlAdError) {
-        // Handle error.code (FREQUENCY_CAPPED, ALL_FALLBACKS_FAILED, NETWORK_UNAVAILABLE, etc.)
-    }
+    override fun onAdLoaded(adItem: UrlAdItem) { /* interstitial.isReady == true */ }
+    override fun onAdFailedToLoad(error: UrlAdError) { /* Non-blocking fallback */ }
 })
 
-// 3. Show at a natural screen transition
+// 3. Show at a natural pause & destroy on teardown
 if (interstitial.isReady) {
     interstitial.show(activity, object : UrlInterstitialShowCallback {
         override fun onAdShowed(adItem: UrlAdItem) {}
         override fun onAdClicked(adItem: UrlAdItem, targetUrl: String) {}
-        override fun onAdDismissed(adItem: UrlAdItem) {}
-        override fun onAdError(adItem: UrlAdItem?, error: UrlAdError) {}
+        override fun onAdDismissed(adItem: UrlAdItem) { continueFlow() }
+        override fun onAdError(adItem: UrlAdItem?, error: UrlAdError) { continueFlow() }
     })
 }
-
-// 4. Clean up when owner is destroyed
+// In Activity.onDestroy():
 interstitial.destroy()
 ```
 
-### Java (XML View / Legacy Android)
+<details>
+<summary>Jetpack Compose (<code>remember</code> + <code>DisposableEffect</code>)</summary>
+
+```kotlin
+@Composable
+fun ResultScreen(onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val interstitial = remember { UrlInterstitialAd(context.applicationContext) }
+
+    LaunchedEffect(interstitial) { interstitial.load() }
+    DisposableEffect(interstitial) {
+        onDispose { interstitial.destroy() }
+    }
+
+    Button(onClick = {
+        if (activity != null && interstitial.isReady) {
+            interstitial.show(activity, object : SimpleUrlInterstitialListener() {
+                override fun onAdDismissed(adItem: UrlAdItem) = onContinue()
+                override fun onAdError(adItem: UrlAdItem?, error: UrlAdError) = onContinue()
+            })
+        } else {
+            onContinue()
+        }
+    }) { Text("Continue") }
+}
+```
+
+</details>
+
+<details>
+<summary>Java (<code>UrlAdsConfig.Builder</code> + <code>SimpleUrlInterstitialListener</code>)</summary>
 
 ```java
-import com.frogobox.urlads.api.SimpleUrlInterstitialListener;
-import com.frogobox.urlads.api.UrlAdsSdk;
-import com.frogobox.urlads.api.UrlInterstitialAd;
-import com.frogobox.urlads.model.ClickBehavior;
-import com.frogobox.urlads.model.RotationStrategy;
-import com.frogobox.urlads.model.UrlAdError;
-import com.frogobox.urlads.model.UrlAdItem;
-import com.frogobox.urlads.model.UrlAdsConfig;
-
-import java.util.Arrays;
-import java.util.Collections;
-
-// 1. Initialize via Builder
 UrlAdsConfig config = new UrlAdsConfig.Builder()
-    .urls(Arrays.asList(
-        "https://promo.example.com/offer-1",
-        "https://promo.example.com/offer-2"
-    ))
+    .urls(Arrays.asList("https://promo.example.com/offer-1", "https://promo.example.com/offer-2"))
     .rotationStrategy(RotationStrategy.RANDOM)
     .clickBehavior(ClickBehavior.EXTERNAL_BROWSER)
     .defaultCloseDelaySeconds(3)
@@ -179,104 +230,111 @@ UrlAdsConfig config = new UrlAdsConfig.Builder()
 
 UrlAdsSdk.initialize(getApplicationContext(), config);
 
-// 2. Preload and show with SimpleUrlInterstitialListener
-UrlInterstitialAd interstitial = new UrlInterstitialAd(this);
+UrlInterstitialAd interstitial = new UrlInterstitialAd(getApplicationContext());
 interstitial.load(new SimpleUrlInterstitialListener() {
     @Override
     public void onAdLoaded(UrlAdItem adItem) {
-        if (interstitial.isReady()) {
-            interstitial.show(MainActivity.this, this);
-        }
+        if (interstitial.isReady()) interstitial.show(MainActivity.this, this);
     }
-
     @Override
-    public void onAdDismissed(UrlAdItem adItem) {
-        // Continue app flow
-    }
-
+    public void onAdDismissed(UrlAdItem adItem) { continueFlow(); }
     @Override
-    public void onAdFailedToLoad(UrlAdError error) {
-        // Proceed without blocking user
-    }
+    public void onAdFailedToLoad(UrlAdError error) { continueFlow(); }
 });
 ```
 
-### Updating Sources Dynamically (e.g., Firebase Remote Config)
+</details>
+
+<details>
+<summary>Shopee / TikTok Affiliate CSV Import &amp; Dynamic Remote Config</summary>
 
 ```kotlin
+// Bulk import from Shopee / TikTok CSV export (commission columns auto-stripped)
+val affiliateItems = assets.open("shopee_affiliate_sample.csv").use { stream ->
+    AffiliateCsvParser.parse(stream, defaultPlatform = AffiliatePlatform.SHOPEE)
+}
+
+UrlAdsSdk.initialize(applicationContext) {
+    adSources = affiliateItems
+    rotationStrategy = RotationStrategy.RANDOM
+    allowedDomains = AffiliatePlatform.ALL_DOMAINS
+    cooldownSeconds = 60
+    maxImpressionsPerSession = 5
+}
+
+// Or atomically swap URLs at runtime (e.g., Firebase Remote Config)
 UrlAdsSdk.updateUrls(listOf("https://promo.example.com/holiday-campaign"))
-// Or structured items:
-UrlAdsSdk.updateSources(remoteItems)
+UrlAdsSdk.updateSources(remoteStructuredItems)
 ```
+
+</details>
 
 ---
 
-## Configuration Reference (`UrlAdsConfig`)
+## Configuration Summary (`UrlAdsConfig`)
 
 | Option | Default | Range / Behavior |
 |---|---|---|
-| `adSources` / `urls` | `emptyList()` | Sanitized on ingestion; invalid schemes or disallowed domains are dropped safely without throwing. |
-| `rotationStrategy` | `SEQUENTIAL` | `SEQUENTIAL`, `RANDOM` (avoids consecutive duplicates when `size > 1`), `WEIGHTED` (proportional to `weight >= 1`). |
-| `defaultCloseDelaySeconds` | `3` | Clamped to **`0..5` seconds** per Google Play Better Ads Standards. Error screens always unlock Close at `0` seconds. |
+| `adSources` / `urls` | `emptyList()` | Sanitized on ingestion; invalid schemes or disallowed domains are dropped safely. |
+| `rotationStrategy` | `SEQUENTIAL` | `SEQUENTIAL`, `RANDOM` (non-repeating when size > 1), `WEIGHTED` (`weight >= 1`). |
+| `defaultCloseDelaySeconds` | `3` | Clamped to **`0..5`s** per Better Ads Standards. Error screens unlock at `0s`. |
 | `loadTimeoutMillis` | `10_000L` | Clamped to `3_000L..30_000L` ms. |
-| `maxFallbackAttempts` | `2` | Clamped to `0..5`. Never repeats an already-failed item within the same load cycle. |
-| `cooldownSeconds` | `0` | Minimum seconds after `onAdDismissed` before next load/show (`>= 0`). |
-| `maxImpressionsPerSession` | `null` | Max impressions per app process session (`null` or `<= 0` means unlimited). |
-| `clickBehavior` | `EXTERNAL_BROWSER` | `EXTERNAL_BROWSER` (safe `ACTION_VIEW` with `FLAG_ACTIVITY_NEW_TASK`), `IN_APP_WEBVIEW`, or `CALLBACK_ONLY`. |
-| `allowHttp` | `false` | **Strict HTTPS-only by default.** Enable `true` ONLY for internal staging/testing — never in production builds. |
-| `allowedDomains` | `emptySet()` | Optional allowlist with strict subdomain boundaries (`example.com` matches `ads.example.com`, rejects `evil-example.com`). Applied to initial URLs, every redirect hop, and clicks. |
-| `blockedDomains` | `emptySet()` | Optional denylist that always takes precedence over `allowedDomains`. |
-| `enableDebugLogging` | `false` | Logs redacted URLs (query strings stripped) to Logcat tag `UrlAdsSdk`. |
+| `maxFallbackAttempts` | `2` | Clamped to `0..5`. Never retries an already-failed item in the same load cycle. |
+| `cooldownSeconds` | `0` | Coerced `>= 0`. Enforced via monotonic clock (`SystemClock.elapsedRealtime()`). |
+| `maxImpressionsPerSession` | `null` | Max impressions per app process session (`null` or `<= 0` = unlimited). |
+| `clickBehavior` | `EXTERNAL_BROWSER` | `EXTERNAL_BROWSER`, `IN_APP_WEBVIEW`, or `CALLBACK_ONLY`. |
+| `allowHttp` | `false` | Strict HTTPS-only by default. Never enable `true` in production releases. |
+| `allowedDomains` | `emptySet()` | Dot-boundary allowlist enforced on initial URLs, redirect hops, and clicks (or use `AffiliatePlatform.ALL_DOMAINS`). |
+| `blockedDomains` | `emptySet()` | Denylist always taking precedence over `allowedDomains`. |
+| `enableDebugLogging` | `false` | Logs query-redacted URLs to Logcat tag `UrlAdsSdk`. |
+
+> See the full searchable API reference (`UrlAdItem`, `AffiliateMetadata`, all 9 `AffiliatePlatform` entries, all 10 `UrlAdErrorCode` entries, and SDK methods) at **[amirisback.github.io/mobile-ads-sdk-url-base/#api-reference](https://amirisback.github.io/mobile-ads-sdk-url-base/#api-reference)**.
 
 ---
 
-## Google Play Ads Policy & Better Ads Compliance Guide
+## Production Best Practices (DO / DON'T)
 
-To avoid Google Play Store rejection or suspension under the **Google Play Ads Policy** and **Better Ads Standards**, host developers MUST follow these rules:
+| Area | DO | DON'T |
+|---|---|---|
+| **Lifecycle & Memory** | Initialize once in `Application.onCreate()` with `applicationContext`; preload before transitions; call `destroy()` in `onDestroy()` / Compose `DisposableEffect`. | Retain `Activity` instances statically, call `show()` on finishing activities, or skip `destroy()`. |
+| **Security Hardening** | Keep `allowHttp = false`, pin `allowedDomains` / `AffiliatePlatform.ALL_DOMAINS`, gate logs with `BuildConfig.DEBUG`. | Ship `allowHttp = true` in release, weaken SSL checks, or expose private commission columns. |
+| **Google Play Ads Policy** | Show only at natural pauses (level complete, task finish), set `cooldownSeconds >= 60` + `maxImpressionsPerSession`, keep `0–5s` close delay. | Trigger interstitials on cold launch, intercept Back/Exit presses, or ambush active navigation taps. |
+| **Fallback Resilience** | Provide multiple ranked URLs (`maxFallbackAttempts = 2..3`) and continue user flow seamlessly on load/show errors. | Block screen navigation waiting on network probes or retry `load()` in a tight error loop. |
 
-1. **Respect Natural Transition Points:**
-   - **DO** call `show()` at natural pauses (e.g., between game levels, after completing a task, or transitioning between sections).
-   - **DO NOT** display interstitials immediately on **app launch** before your main content renders, or on **app exit**.
-   - **DO NOT** show unexpected interstitials interrupting active user interaction (such as tapping routine navigation buttons).
-2. **Use Sensible Frequency Capping:**
-   - Always configure `cooldownSeconds` (recommended `>= 60` seconds) and `maxImpressionsPerSession` to prevent repetitive disruptive ads.
-3. **Close Delay Compliance (`0–5` Seconds):**
-   - The SDK enforces a hard upper bound of **`5` seconds** for close delays and immediately unlocks the Close button (`0s`) if a page fails to load.
-4. **Keep `allowHttp = false` in Production:**
-   - Never ship cleartext HTTP ad URLs in production releases. Always serve ad creatives over valid HTTPS certificates and configure `allowedDomains` whenever your sponsor domains are known.
-5. **Google Play Families Policy Notice:**
-   - `mobile-ads-sdk-url-base` is **not** a Google Play Families Self-Certified Ad SDK. If your app targets children or families, you must only serve your own child-safe house-ad URLs containing zero third-party behavioral trackers and comply fully with the Google Play Families Policy.
+> **Google Play Families Policy Notice:** `mobile-ads-sdk-url-base` is **not** a Google Play Families Self-Certified Ad SDK. Apps targeting children or families must only serve first-party, child-safe house URLs with zero behavioral trackers. Full guide: **[Best Practices & Play Policy](https://amirisback.github.io/mobile-ads-sdk-url-base/#best-practices)**.
 
 ---
 
 ## Google Play Console Data Safety Declaration Template
 
-When completing **Google Play Console -> App content -> Data safety**, use this reference:
-
-- **Core SDK (`com.github.frogobox:mobile-ads-sdk-url-base`):**
-  - **Data collected by SDK:** **None**
-  - **Data shared by SDK:** **None**
-  - **Advertising ID (`AD_ID`):** **Not requested and not accessed.** The library manifest declares **only** `android.permission.INTERNET` and an unexported `UrlInterstitialActivity`.
-  - **Third-Party Cookies & Tracking:** Disabled by default (`setAcceptThirdPartyCookies(webView, false)`), no device fingerprinting, and no telemetry endpoints.
-- **Host Developer Responsibility (External Ad URLs):**
-  - Because the SDK renders URLs supplied by the host app inside `WebView`, **any data collected by the destination web pages themselves** (such as server IP logs, web analytics, or form inputs on sponsor landing pages) must be reviewed and declared by the host developer in Play Console according to those websites' privacy policies.
+| Play Console Question | Core SDK (`com.github.amirisback:mobile-ads-sdk-url-base`) | Host Developer Responsibility |
+|---|---|---|
+| **Data collected by SDK** | **None** | Audit destination landing pages supplied by your app |
+| **Data shared with third parties** | **None** | Declare any trackers/analytics hosted on sponsor URLs |
+| **Advertising ID (`AD_ID`)** | **Not requested / Not accessed** | Declare `"No"` unless another SDK in your app uses `AD_ID` |
+| **Permissions merged from AAR** | Only `android.permission.INTERNET` | No extra runtime permissions merged |
+| **Third-party cookies & tracking** | Disabled (`setAcceptThirdPartyCookies = false`) | Ensure Families-targeted apps serve only child-safe house URLs |
 
 ---
 
-## Sample App (`:app`)
+## Sample App (`:app` — URL Ads Playground)
 
-Open the project and run `:app` (**URL Ads Playground**) to test:
-- Live SDK state transitions (`IDLE`, `LOADING`, `READY`, `CAPPED`, `ERROR`)
-- Quick QA presets (`Web Valid (3)`, `Direct Image`, `Fallback 500→Valid`, `Security Mix`)
-- `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation
-- `EXTERNAL_BROWSER`, `IN_APP_WEBVIEW`, and `CALLBACK_ONLY` click behaviors
-- `0–5s` Better Ads close delay, cooldown, session cap, `allowedDomains`, and `allowHttp`
-- Real-time callback event log console
+Run `:app` on a physical device or emulator to test all **8 built-in QA presets** and live controls:
+
+1. **`Shopee CSV (19)`** — Loads 19 real Shopee Affiliate rows via `AffiliateCsvParser` with 5 native & playable card variants.
+2. **`Play Store`** — Tests Google Play Store promo cards with live OpenGraph icon, description & screenshot prefetching.
+3. **`Social & Creator (6)`** — Cycles YouTube video/channel, TikTok account, Instagram, X, and Lynk.id cards.
+4. **`Affiliate Mix`** — Combines Shopee, TikTok Shop, and Google Play Store native cards in one pool.
+5. **`Web Valid (3)`** — Tests hardened `WebView` interstitial rendering across 3 HTTPS pages.
+6. **`Hybrid Image`** — Tests direct `AdContentType.IMAGE` dark-stage creative + web companion.
+7. **`Fallback 404`** — Verifies automatic HTTP preflight failover from a 404 URL to a healthy fallback page.
+8. **`Security Mix`** — Proves automatic sanitization dropping `http://`, `javascript:`, and `file:///` down to `Pool 1/4`.
 
 ---
 
-## Privacy Policy & License
+## Privacy Policy, Security & License
 
+- **Documentation Portal:** [https://amirisback.github.io/mobile-ads-sdk-url-base/](https://amirisback.github.io/mobile-ads-sdk-url-base/)
 - **Privacy Policy:** [PRIVACY-POLICY.md](PRIVACY-POLICY.md)
 - **Security Policy:** [SECURITY.md](SECURITY.md)
 - **License:** [LICENSE](LICENSE)
