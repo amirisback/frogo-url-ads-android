@@ -34,5 +34,5 @@ app/version.properties
 
 # SonarQube
 .sonar/
-workflow
+/workflow/
 .kotlin
