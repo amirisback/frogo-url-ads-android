@@ -16,14 +16,8 @@
     <string name="urlads_affiliate_default_title">Rekomendasi Produk Pilihan</string>
     <string name="urlads_affiliate_cta_format">%1$s  →</string>
     <string name="urlads_affiliate_highlight_label">PRODUK PILIHAN</string>
-    <string name="urlads_affiliate_playstore_hint">Aplikasi Resmi Google Play</string>
     <string name="urlads_affiliate_loading_media">Memuat tampilan…</string>
-    <string name="urlads_affiliate_promo_tag">PROMO HARI INI</string>
-    <string name="urlads_affiliate_bestseller_tag">TERLARIS</string>
     <string name="urlads_affiliate_meta_bullet_format">%1$s • %2$s</string>
-    <string name="urlads_playstore_free_default">Gratis</string>
-    <string name="urlads_playstore_badge_official">Resmi</string>
-    <string name="urlads_playstore_badge_safe">Terverifikasi</string>
     <string name="urlads_playstore_kicker_format">%1$s • %2$s</string>
     <string name="urlads_social_youtube_channel_cta">Subscribe di YouTube</string>
     <string name="urlads_social_youtube_video_tag">VIDEO YOUTUBE</string>
@@ -38,12 +32,12 @@
     <string name="urlads_social_default_bio_x">Ikuti update, thread, dan berita terbaru langsung di X</string>
     <string name="urlads_social_default_bio_lynkid">Temukan semua tautan, produk digital, dan penawaran pilihan</string>
     <string name="urlads_playable_badge">INTERAKTIF</string>
-    <string name="urlads_playable_scratch_prompt">Gosok layar untuk lihat produk &amp; harga!</string>
+    <string name="urlads_playable_scratch_prompt">Gosok layar untuk lihat produk!</string>
     <string name="urlads_playable_scratch_progress">Terbuka %1$d%% — lanjut gosok!</string>
-    <string name="urlads_playable_scratch_unlocked">✨ Produk &amp; harga spesial terbuka!</string>
+    <string name="urlads_playable_scratch_unlocked">✨ Produk terbuka!</string>
     <string name="urlads_playable_scratch_reveal_all">Buka Semua</string>
-    <string name="urlads_playable_gift_prompt">Ketuk 1 kotak kejutan untuk buka promo!</string>
-    <string name="urlads_playable_gift_unlocked">🎉 Promo spesial terbuka!</string>
+    <string name="urlads_playable_gift_prompt">Ketuk 1 kotak untuk lihat produk!</string>
+    <string name="urlads_playable_gift_unlocked">🎉 Produk terbuka!</string>
     <string name="urlads_playable_gift_box_label">Pilih</string>
     <string name="urlads_playable_rhythm_prompt">Ketuk ubin menyala! Skor %1$d/%2$d</string>
     <string name="urlads_playable_rhythm_win">🎉 Skor sempurna! Lanjut main versi penuh</string>
@@ -55,7 +49,5 @@
     <string name="urlads_playable_poll_question">Tertarik dengan konten ini?</string>
     <string name="urlads_playable_poll_opt_a">🔥 Suka Banget!</string>
     <string name="urlads_playable_poll_opt_b">👀 Penasaran!</string>
-    <string name="urlads_playable_poll_result_a">🔥 Suka Banget! • %1$d%%</string>
-    <string name="urlads_playable_poll_result_b">👀 Penasaran! • %1$d%%</string>
-    <string name="urlads_playable_poll_thanks">Terima kasih atas suaramu!</string>
+    <string name="urlads_playable_poll_thanks">Terima kasih!</string>
 </resources>

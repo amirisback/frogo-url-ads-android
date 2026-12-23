@@ -857,11 +857,7 @@ internal object SocialCreatorVariantRenderer {
                 fun submitVote(choseA: Boolean) {
                     if (voted) return
                     voted = true
-                    val pctA = if (choseA) 84 else 62
-                    val pctB = 100 - pctA
                     questionText.text = context.getString(R.string.urlads_playable_poll_thanks)
-                    optABtn.text = context.getString(R.string.urlads_playable_poll_result_a, pctA)
-                    optBBtn.text = context.getString(R.string.urlads_playable_poll_result_b, pctB)
                     val selectedBtn = if (choseA) optABtn else optBBtn
                     selectedBtn.background = GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
