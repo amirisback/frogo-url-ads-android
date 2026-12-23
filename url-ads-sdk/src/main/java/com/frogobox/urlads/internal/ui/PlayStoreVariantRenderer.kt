@@ -31,7 +31,6 @@ internal object PlayStoreVariantRenderer {
         val resolvedTitle = data.initialTitle ?: context.getString(R.string.urlads_affiliate_default_title)
         val priceLabel = data.formattedPrice
         val white = ContextCompat.getColor(context, R.color.urlads_on_dark_primary)
-        val secondary = ContextCompat.getColor(context, R.color.urlads_on_dark_secondary)
         val sheetSurface = ContextCompat.getColor(context, R.color.urlads_affiliate_sheet_surface)
         val cardBorder = ContextCompat.getColor(context, R.color.urlads_affiliate_card_border)
         val chipBg = ContextCompat.getColor(context, R.color.urlads_affiliate_chip_bg)
