@@ -41,8 +41,15 @@ internal class InterstitialSessionRegistry(
     private val sessions = ConcurrentHashMap<String, InterstitialSession>()
     private val activeDisplay = AtomicBoolean(false)
 
+    /**
+     * Whether an interstitial currently owns the display. Expired orphans are swept first, so a
+     * launch the system silently blocked (e.g. from the background) cannot hold the display forever.
+     */
     val isShowing: Boolean
-        get() = activeDisplay.get()
+        get() {
+            sweepOrphans()
+            return activeDisplay.get()
+        }
 
     fun tryAcquireDisplay(): Boolean {
         sweepOrphans()

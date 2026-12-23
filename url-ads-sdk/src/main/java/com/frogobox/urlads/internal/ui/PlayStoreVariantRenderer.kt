@@ -29,9 +29,8 @@ internal object PlayStoreVariantRenderer {
         val dp = { value: Float -> AffiliateUiPrimitives.dpToPx(context, value) }
 
         val resolvedTitle = data.initialTitle ?: context.getString(R.string.urlads_affiliate_default_title)
-        val priceLabel = data.formattedPrice ?: context.getString(R.string.urlads_playstore_free_default)
+        val priceLabel = data.formattedPrice
         val white = ContextCompat.getColor(context, R.color.urlads_on_dark_primary)
-        val secondary = ContextCompat.getColor(context, R.color.urlads_on_dark_secondary)
         val sheetSurface = ContextCompat.getColor(context, R.color.urlads_affiliate_sheet_surface)
         val cardBorder = ContextCompat.getColor(context, R.color.urlads_affiliate_card_border)
         val chipBg = ContextCompat.getColor(context, R.color.urlads_affiliate_chip_bg)
@@ -183,37 +182,24 @@ internal object PlayStoreVariantRenderer {
                 headRow.addView(metaCol)
                 listingCard.addView(headRow)
 
-                val strip = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(14f) }
-                }
-                listOf(
-                    priceLabel,
-                    context.getString(R.string.urlads_playstore_badge_official),
-                    context.getString(R.string.urlads_playstore_badge_safe)
-                ).forEachIndexed { idx, label ->
-                    strip.addView(
+                if (priceLabel != null) {
+                    listingCard.addView(
                         AffiliateUiPrimitives.buildPill(
                             context = context,
-                            label = label,
+                            label = priceLabel,
                             bgColor = chipBg,
-                            textColor = if (idx == 0) data.palette.accentEndColor else secondary,
+                            textColor = data.palette.accentEndColor,
                             borderColor = pillBorder,
-                            bold = idx == 0,
+                            bold = true,
                             cornerRadiusDp = 10f
                         ).apply {
                             layoutParams = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.WRAP_CONTENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT
-                            ).apply { if (idx > 0) marginStart = dp(8f) }
+                            ).apply { topMargin = dp(14f) }
                         }
                     )
                 }
-                listingCard.addView(strip)
 
                 val subtitleView = AffiliateUiPrimitives.buildSubtitleText(context, 13f, 2, shadow = false).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -619,7 +605,7 @@ internal object PlayStoreVariantRenderer {
     private fun buildPlayBadgeRow(
         context: Context,
         data: AffiliateBindData,
-        priceLabel: String,
+        priceLabel: String?,
         white: Int,
         dp: (Float) -> Int
     ): LinearLayout = LinearLayout(context).apply {
@@ -634,23 +620,25 @@ internal object PlayStoreVariantRenderer {
                 borderColor = data.palette.accentColor
             )
         )
-        addView(
-            AffiliateUiPrimitives.buildPill(
-                context = context,
-                label = priceLabel,
-                bgColor = data.palette.accentColor,
-                textColor = white,
-                textSizeSp = 11f,
-                bold = true,
-                horizontalPaddingDp = 10f,
-                verticalPaddingDp = 4f
-            ).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(8f) }
-            }
-        )
+        if (priceLabel != null) {
+            addView(
+                AffiliateUiPrimitives.buildPill(
+                    context = context,
+                    label = priceLabel,
+                    bgColor = data.palette.accentColor,
+                    textColor = white,
+                    textSizeSp = 11f,
+                    bold = true,
+                    horizontalPaddingDp = 10f,
+                    verticalPaddingDp = 4f
+                ).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dp(8f) }
+                }
+            )
+        }
     }
 
     private fun buildInstallCta(

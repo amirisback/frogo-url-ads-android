@@ -56,6 +56,29 @@ class InterstitialSessionRegistryTest {
     }
 
     @Test
+    fun isShowingReleasesDisplayHeldByLaunchThatNeverAttached() {
+        val clock = FakeClock(nowMs = 10_000L)
+        val registry = InterstitialSessionRegistry(clock, orphanTtlMillis = 60_000L)
+
+        assertTrue(registry.tryAcquireDisplay())
+        registry.register(
+            adItem = sampleItem,
+            resolvedUrl = sampleItem.url,
+            resolvedContentType = AdContentType.WEB_PAGE,
+            configSnapshot = sampleConfig,
+            showCallback = null
+        )
+
+        clock.nowMs += 59_999L
+        assertTrue(registry.isShowing)
+
+        // No explicit sweepOrphans(): show() only consults isShowing before giving up
+        clock.nowMs += 1L
+        assertFalse(registry.isShowing)
+        assertTrue(registry.tryAcquireDisplay())
+    }
+
+    @Test
     fun sweepsUnattachedOrphanSessionsAfterTtlWithoutAffectingAttachedSessions() {
         val clock = FakeClock(nowMs = 10_000L)
         val registry = InterstitialSessionRegistry(clock, orphanTtlMillis = 60_000L)
