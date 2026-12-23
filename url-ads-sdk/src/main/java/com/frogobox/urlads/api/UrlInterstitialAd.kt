@@ -319,17 +319,32 @@ class UrlInterstitialAd(context: Context) {
             if (destroyedFlag.get()) return@submit
             val meta = preparedAd.adItem.affiliate
             val explicitImage = meta?.imageUrl?.takeIf { it.isNotBlank() }
-            val imageToWarm = if (explicitImage != null) {
-                explicitImage
-            } else {
-                val candidates = buildList {
-                    meta?.productPageUrl?.takeIf { it.isNotBlank() }?.let(::add)
-                    add(preparedAd.resolvedUrl)
-                }
-                OpenGraphMetadataFetcher.fetchBest(candidates, config)?.imageUrl
+            val candidates = buildList {
+                meta?.productPageUrl?.takeIf { it.isNotBlank() }?.let(::add)
+                add(preparedAd.resolvedUrl)
             }
+            val detectedPlatform = meta?.platform ?: com.frogobox.urlads.model.AffiliatePlatform.detect(preparedAd.resolvedUrl)
+            val shouldFetchOg = explicitImage == null ||
+                detectedPlatform == com.frogobox.urlads.model.AffiliatePlatform.PLAY_STORE ||
+                detectedPlatform.isSocialOrCreator
+            val og = if (shouldFetchOg) {
+                OpenGraphMetadataFetcher.fetchBest(candidates, config)
+            } else {
+                null
+            }
+            val imageToWarm = explicitImage ?: og?.imageUrl
             if (imageToWarm != null && !destroyedFlag.get()) {
                 SafeImageLoader.prefetch(imageToWarm, config)
+            }
+            val avatarToWarm = og?.avatarUrl?.takeIf { it != imageToWarm }
+            if (avatarToWarm != null && !destroyedFlag.get()) {
+                SafeImageLoader.prefetch(avatarToWarm, config)
+            }
+            val galleryToWarm = meta?.galleryUrls?.takeIf { it.isNotEmpty() } ?: og?.screenshotUrls.orEmpty()
+            galleryToWarm.take(3).forEach { mediaUrl ->
+                if (!destroyedFlag.get()) {
+                    SafeImageLoader.prefetch(mediaUrl, config)
+                }
             }
         }
     }

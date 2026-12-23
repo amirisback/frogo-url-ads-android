@@ -41,7 +41,10 @@ object AffiliateCsvParser {
         "link produk", "product link", "url", "link"
     )
     private val IMAGE_URL_HEADERS = setOf(
-        "image url", "gambar", "foto", "thumbnail", "image", "cover"
+        "image url", "gambar", "foto", "thumbnail", "image", "cover", "avatar", "avatar url", "foto profil"
+    )
+    private val GALLERY_URL_HEADERS = setOf(
+        "gallery urls", "gallery", "post images", "posts", "media urls", "foto post"
     )
     private val VIDEO_URL_HEADERS = setOf(
         "video url", "video", "url video", "link video"
@@ -90,6 +93,10 @@ object AffiliateCsvParser {
             val shopName = row.getNormalized(columns.shop)
             val imageUrl = row.getNormalized(columns.imageUrl)
             val videoUrl = row.getNormalized(columns.videoUrl)
+            val galleryUrls = row.getNormalized(columns.galleryUrls)
+                ?.split('|', ';')
+                ?.mapNotNull { it.trim().takeIf { s -> s.isNotEmpty() } }
+                .orEmpty()
 
             val stableId = if (productId != null) {
                 "${platform.name.lowercase(Locale.ROOT)}_$productId"
@@ -114,7 +121,8 @@ object AffiliateCsvParser {
                         shopName = shopName,
                         imageUrl = imageUrl,
                         videoUrl = videoUrl,
-                        productPageUrl = productUrl?.takeIf { it != chosenUrl }
+                        productPageUrl = productUrl?.takeIf { it != chosenUrl },
+                        galleryUrls = galleryUrls
                     )
                 )
             )
@@ -137,9 +145,15 @@ object AffiliateCsvParser {
         val value = raw.lowercase(Locale.ROOT)
         return when {
             value.contains("shopee") -> AffiliatePlatform.SHOPEE
+            value.contains("akun tiktok") || value.contains("tiktok account") || value.contains("tiktok profile") ->
+                AffiliatePlatform.TIKTOK_ACCOUNT
             value.contains("tiktok") || value.contains("tokopedia") -> AffiliatePlatform.TIKTOK
             value.contains("play store") || value.contains("playstore") || value.contains("google play") ->
                 AffiliatePlatform.PLAY_STORE
+            value.contains("youtube") || value.contains("youtu.be") -> AffiliatePlatform.YOUTUBE
+            value.contains("instagram") || value.contains("ig") -> AffiliatePlatform.INSTAGRAM
+            value == "x" || value.contains("akun x") || value.contains("twitter") -> AffiliatePlatform.X
+            value.contains("lynk") -> AffiliatePlatform.LYNK_ID
             else -> null
         }
     }
@@ -169,6 +183,7 @@ object AffiliateCsvParser {
         val productLink: Int,
         val imageUrl: Int,
         val videoUrl: Int,
+        val galleryUrls: Int,
         val platform: Int
     ) {
         companion object {
@@ -182,6 +197,7 @@ object AffiliateCsvParser {
                 productLink = headers.indexOfFirst { it in PRODUCT_LINK_HEADERS },
                 imageUrl = headers.indexOfFirst { it in IMAGE_URL_HEADERS },
                 videoUrl = headers.indexOfFirst { it in VIDEO_URL_HEADERS },
+                galleryUrls = headers.indexOfFirst { it in GALLERY_URL_HEADERS },
                 platform = headers.indexOfFirst { it in PLATFORM_HEADERS }
             )
         }

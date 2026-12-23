@@ -1,10 +1,12 @@
 package com.frogobox.urlads.model
 
 import com.frogobox.urlads.internal.security.UrlSanitizer
+import java.net.URI
+import java.util.Locale
 
 /**
- * Supported affiliate marketplace platforms for native promo card styling,
- * default CTA labels, and domain allowlist presets.
+ * Supported marketplace, app store, and social/creator platforms for native promo card
+ * styling, default CTA labels, and domain allowlist presets.
  */
 enum class AffiliatePlatform(
     val displayName: String,
@@ -47,6 +49,63 @@ enum class AffiliatePlatform(
             "play-lh.googleusercontent.com"
         )
     ),
+    YOUTUBE(
+        displayName = "YouTube",
+        badgeLabel = "YOUTUBE",
+        defaultCtaText = "Tonton di YouTube",
+        defaultDomains = setOf(
+            "youtube.com",
+            "youtu.be",
+            "m.youtube.com",
+            "i.ytimg.com",
+            "yt3.googleusercontent.com",
+            "yt3.ggpht.com"
+        )
+    ),
+    TIKTOK_ACCOUNT(
+        displayName = "TikTok",
+        badgeLabel = "TIKTOK",
+        defaultCtaText = "Ikuti di TikTok",
+        defaultDomains = setOf(
+            "tiktok.com",
+            "www.tiktok.com",
+            "m.tiktok.com",
+            "tiktokcdn.com"
+        )
+    ),
+    INSTAGRAM(
+        displayName = "Instagram",
+        badgeLabel = "INSTAGRAM",
+        defaultCtaText = "Ikuti di Instagram",
+        defaultDomains = setOf(
+            "instagram.com",
+            "instagr.am",
+            "cdninstagram.com",
+            "fbcdn.net"
+        )
+    ),
+    X(
+        displayName = "X",
+        badgeLabel = "X",
+        defaultCtaText = "Ikuti di X",
+        defaultDomains = setOf(
+            "x.com",
+            "twitter.com",
+            "t.co",
+            "pbs.twimg.com"
+        )
+    ),
+    LYNK_ID(
+        displayName = "Lynk.id",
+        badgeLabel = "LYNK.ID",
+        defaultCtaText = "Buka di Lynk.id",
+        defaultDomains = setOf(
+            "lynk.id",
+            "cdn.lynk.id",
+            "assets.lynk.id",
+            "cdn.lynkid.my.id"
+        )
+    ),
     OTHER(
         displayName = "Partner",
         badgeLabel = "PRODUK PILIHAN",
@@ -54,28 +113,168 @@ enum class AffiliatePlatform(
         defaultDomains = emptySet()
     );
 
+    val isSocialOrCreator: Boolean
+        get() = this == YOUTUBE ||
+            this == TIKTOK_ACCOUNT ||
+            this == INSTAGRAM ||
+            this == X ||
+            this == LYNK_ID
+
     companion object {
-        /** Combined allowlist containing standard Shopee, TikTok Shop, and Google Play domains. */
+        private val RESERVED_INSTAGRAM_SEGMENTS = setOf(
+            "p", "reel", "reels", "stories", "explore", "tv", "accounts", "direct", "about"
+        )
+        private val RESERVED_X_SEGMENTS = setOf(
+            "i", "home", "explore", "search", "intent", "hashtag", "share", "settings", "messages", "compose"
+        )
+        private val RESERVED_LYNK_SEGMENTS = setOf(
+            "login", "register", "signup", "pricing", "blog", "about", "privacy", "terms", "help", "faq"
+        )
+        private val YOUTUBE_VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
+
+        /** Combined allowlist containing all supported marketplace, Play Store, and social/creator domains. */
         @JvmField
         val ALL_DOMAINS: Set<String> = LinkedHashSet<String>().apply {
             addAll(SHOPEE.defaultDomains)
             addAll(TIKTOK.defaultDomains)
             addAll(PLAY_STORE.defaultDomains)
+            addAll(YOUTUBE.defaultDomains)
+            addAll(TIKTOK_ACCOUNT.defaultDomains)
+            addAll(INSTAGRAM.defaultDomains)
+            addAll(X.defaultDomains)
+            addAll(LYNK_ID.defaultDomains)
         }
 
         /**
-         * Detects the affiliate/store platform from [url] using strict dot-boundary host matching.
-         * Lookalike domains such as `evil-shopee.co.id` or `evil-play.google.com` return [OTHER].
+         * Detects the platform from [url] using strict dot-boundary host matching.
+         * Lookalike domains such as `evil-shopee.co.id`, `evil-youtube.com`, or `not-lynk.id` return [OTHER].
          */
         @JvmStatic
         fun detect(url: String?): AffiliatePlatform {
             val host = url?.let { UrlSanitizer.extractHost(it) } ?: return OTHER
             return when {
                 SHOPEE.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> SHOPEE
-                TIKTOK.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> TIKTOK
                 PLAY_STORE.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> PLAY_STORE
+                YOUTUBE.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> YOUTUBE
+                INSTAGRAM.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> INSTAGRAM
+                X.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> X
+                LYNK_ID.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> LYNK_ID
+                isTikTokProfileUrl(url, host) -> TIKTOK_ACCOUNT
+                TIKTOK.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> TIKTOK
                 else -> OTHER
             }
+        }
+
+        /**
+         * Extracts a displayable `@handle` from social/creator URLs when present.
+         */
+        @JvmStatic
+        fun extractHandle(url: String?, platform: AffiliatePlatform = detect(url)): String? {
+            if (url.isNullOrBlank()) return null
+            val segments = extractPathSegments(url)
+            if (segments.isEmpty()) return null
+            val first = segments[0]
+            return when (platform) {
+                YOUTUBE -> if (first.startsWith("@") && first.length > 1) first else null
+                TIKTOK_ACCOUNT, TIKTOK -> if (first.startsWith("@") && first.length > 1) first else null
+                INSTAGRAM -> {
+                    val clean = first.removePrefix("@")
+                    if (clean.isNotEmpty() && clean.lowercase(Locale.ROOT) !in RESERVED_INSTAGRAM_SEGMENTS) {
+                        "@$clean"
+                    } else {
+                        null
+                    }
+                }
+                X -> {
+                    val clean = first.removePrefix("@")
+                    if (clean.isNotEmpty() && clean.lowercase(Locale.ROOT) !in RESERVED_X_SEGMENTS) {
+                        "@$clean"
+                    } else {
+                        null
+                    }
+                }
+                LYNK_ID -> {
+                    val clean = first.removePrefix("@")
+                    if (clean.isNotEmpty() && clean.lowercase(Locale.ROOT) !in RESERVED_LYNK_SEGMENTS) {
+                        "@$clean"
+                    } else {
+                        null
+                    }
+                }
+                else -> null
+            }
+        }
+
+        /**
+         * Extracts an 11-character YouTube video ID from standard watch, shorts, embed, or youtu.be URLs.
+         */
+        @JvmStatic
+        fun extractYouTubeVideoId(url: String?): String? {
+            if (url.isNullOrBlank()) return null
+            val uri = try {
+                URI(url.trim())
+            } catch (_: Exception) {
+                return null
+            }
+            val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+            val segments = extractPathSegments(url)
+            val candidate = when {
+                UrlSanitizer.matchesDomain(host, "youtu.be") -> segments.firstOrNull()
+                UrlSanitizer.matchesDomain(host, "youtube.com") -> {
+                    val first = segments.firstOrNull()?.lowercase(Locale.ROOT)
+                    when (first) {
+                        "watch" -> parseQueryParam(uri.rawQuery, "v")
+                        "shorts", "embed", "live" -> segments.getOrNull(1)
+                        else -> parseQueryParam(uri.rawQuery, "v")
+                    }
+                }
+                else -> null
+            }
+            return candidate?.takeIf { YOUTUBE_VIDEO_ID_REGEX.matches(it) }
+        }
+
+        /**
+         * Returns true when [url] points to a YouTube channel/profile rather than a single video.
+         */
+        @JvmStatic
+        fun isYouTubeChannelUrl(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            if (extractYouTubeVideoId(url) != null) return false
+            val host = UrlSanitizer.extractHost(url) ?: return false
+            if (!UrlSanitizer.matchesDomain(host, "youtube.com")) return false
+            val first = extractPathSegments(url).firstOrNull() ?: return false
+            val lower = first.lowercase(Locale.ROOT)
+            return first.startsWith("@") || lower == "channel" || lower == "c" || lower == "user"
+        }
+
+        private fun isTikTokProfileUrl(url: String?, host: String): Boolean {
+            if (url.isNullOrBlank()) return false
+            if (!UrlSanitizer.matchesDomain(host, "tiktok.com")) return false
+            if (host.startsWith("vt.") || host.startsWith("vm.") || host.startsWith("shop.")) return false
+            val segments = extractPathSegments(url)
+            return segments.size == 1 && segments[0].startsWith("@") && segments[0].length > 1
+        }
+
+        private fun extractPathSegments(url: String): List<String> = try {
+            URI(url.trim()).path
+                ?.split('/')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        private fun parseQueryParam(rawQuery: String?, key: String): String? {
+            if (rawQuery.isNullOrBlank()) return null
+            return rawQuery.split('&')
+                .mapNotNull { part ->
+                    val eq = part.indexOf('=')
+                    if (eq <= 0) null else part.substring(0, eq) to part.substring(eq + 1)
+                }
+                .firstOrNull { (k, _) -> k.equals(key, ignoreCase = true) }
+                ?.second
+                ?.takeIf { it.isNotBlank() }
         }
     }
 }

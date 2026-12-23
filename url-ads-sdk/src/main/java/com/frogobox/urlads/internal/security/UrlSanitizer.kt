@@ -177,10 +177,17 @@ internal object UrlSanitizer {
                     is UrlValidationResult.Invalid -> null
                 }
             }
+            val safeGalleryUrls = meta.galleryUrls.mapNotNull { rawMedia ->
+                when (val mediaCheck = validate(rawMedia, config)) {
+                    is UrlValidationResult.Valid -> mediaCheck.normalizedUrl
+                    is UrlValidationResult.Invalid -> null
+                }
+            }
             meta.copy(
                 imageUrl = safeImageUrl,
                 videoUrl = safeVideoUrl,
-                productPageUrl = safeProductPageUrl
+                productPageUrl = safeProductPageUrl,
+                galleryUrls = safeGalleryUrls
             )
         }
 

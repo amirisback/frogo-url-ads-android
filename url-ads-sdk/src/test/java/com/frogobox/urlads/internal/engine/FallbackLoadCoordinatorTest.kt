@@ -228,4 +228,36 @@ class FallbackLoadCoordinatorTest {
         assertEquals(playUrl, loaded.preparedAd.resolvedUrl)
         assertEquals(0, proberCalls)
     }
+
+    @Test
+    fun autoDetectsSocialAndCreatorUrlsWithoutManualAffiliateMetadata() {
+        var proberCalls = 0
+        val coordinator = FallbackLoadCoordinator(
+            rotationEngine = AdRotationEngine(),
+            prober = UrlPreflightProber { _, _ ->
+                proberCalls++
+                ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not preflight social card")
+            }
+        )
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(AffiliatePlatform.ALL_DOMAINS)
+            .build()
+
+        val urls = listOf(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.tiktok.com/@tiktok",
+            "https://www.instagram.com/instagram/",
+            "https://x.com/android",
+            "https://lynk.id/frogobox"
+        )
+        urls.forEach { rawUrl ->
+            val outcome = coordinator.executeLoad(listOf(UrlAdItem.fromUrl(rawUrl)), config)
+            assertTrue("Expected Loaded for $rawUrl", outcome is LoadOutcome.Loaded)
+            assertEquals(
+                AdContentType.AFFILIATE_CARD,
+                (outcome as LoadOutcome.Loaded).preparedAd.resolvedContentType
+            )
+        }
+        assertEquals(0, proberCalls)
+    }
 }

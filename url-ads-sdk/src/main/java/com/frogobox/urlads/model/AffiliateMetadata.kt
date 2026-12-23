@@ -12,7 +12,8 @@ class AffiliateMetadata @JvmOverloads constructor(
     val shopName: String? = null,
     val imageUrl: String? = null,
     val videoUrl: String? = null,
-    val productPageUrl: String? = null
+    val productPageUrl: String? = null,
+    val galleryUrls: List<String> = emptyList()
 ) {
     /** Returns a copy with updated fields while preserving immutability. */
     fun copy(
@@ -23,7 +24,8 @@ class AffiliateMetadata @JvmOverloads constructor(
         shopName: String? = this.shopName,
         imageUrl: String? = this.imageUrl,
         videoUrl: String? = this.videoUrl,
-        productPageUrl: String? = this.productPageUrl
+        productPageUrl: String? = this.productPageUrl,
+        galleryUrls: List<String> = this.galleryUrls
     ): AffiliateMetadata = AffiliateMetadata(
         platform = platform,
         productId = productId,
@@ -32,7 +34,8 @@ class AffiliateMetadata @JvmOverloads constructor(
         shopName = shopName,
         imageUrl = imageUrl,
         videoUrl = videoUrl,
-        productPageUrl = productPageUrl
+        productPageUrl = productPageUrl,
+        galleryUrls = galleryUrls.toList()
     )
 
     override fun equals(other: Any?): Boolean {
@@ -45,7 +48,8 @@ class AffiliateMetadata @JvmOverloads constructor(
             shopName == other.shopName &&
             imageUrl == other.imageUrl &&
             videoUrl == other.videoUrl &&
-            productPageUrl == other.productPageUrl
+            productPageUrl == other.productPageUrl &&
+            galleryUrls == other.galleryUrls
     }
 
     override fun hashCode(): Int {
@@ -57,13 +61,15 @@ class AffiliateMetadata @JvmOverloads constructor(
         result = 31 * result + (imageUrl?.hashCode() ?: 0)
         result = 31 * result + (videoUrl?.hashCode() ?: 0)
         result = 31 * result + (productPageUrl?.hashCode() ?: 0)
+        result = 31 * result + galleryUrls.hashCode()
         return result
     }
 
     override fun toString(): String =
         "AffiliateMetadata(platform=$platform, productId=$productId, price=$price, " +
             "soldCount=$soldCount, shopName=$shopName, hasImage=${!imageUrl.isNullOrBlank()}, " +
-            "hasVideo=${!videoUrl.isNullOrBlank()}, hasProductPageUrl=${!productPageUrl.isNullOrBlank()})"
+            "hasVideo=${!videoUrl.isNullOrBlank()}, hasProductPageUrl=${!productPageUrl.isNullOrBlank()}, " +
+            "galleryCount=${galleryUrls.size})"
 
     /**
      * Java-friendly Builder for [AffiliateMetadata].
@@ -76,6 +82,7 @@ class AffiliateMetadata @JvmOverloads constructor(
         private var imageUrl: String? = null
         private var videoUrl: String? = null
         private var productPageUrl: String? = null
+        private var galleryUrls: List<String> = emptyList()
 
         fun productId(productId: String?): Builder = apply { this.productId = productId }
         fun price(price: String?): Builder = apply { this.price = price }
@@ -84,6 +91,9 @@ class AffiliateMetadata @JvmOverloads constructor(
         fun imageUrl(imageUrl: String?): Builder = apply { this.imageUrl = imageUrl }
         fun videoUrl(videoUrl: String?): Builder = apply { this.videoUrl = videoUrl }
         fun productPageUrl(productPageUrl: String?): Builder = apply { this.productPageUrl = productPageUrl }
+        fun galleryUrls(urls: List<String>?): Builder = apply {
+            this.galleryUrls = urls?.mapNotNull { it.trim().takeIf { s -> s.isNotEmpty() } }.orEmpty()
+        }
 
         fun build(): AffiliateMetadata = AffiliateMetadata(
             platform = platform,
@@ -93,7 +103,8 @@ class AffiliateMetadata @JvmOverloads constructor(
             shopName = shopName?.takeIf { it.isNotBlank() },
             imageUrl = imageUrl?.takeIf { it.isNotBlank() },
             videoUrl = videoUrl?.takeIf { it.isNotBlank() },
-            productPageUrl = productPageUrl?.takeIf { it.isNotBlank() }
+            productPageUrl = productPageUrl?.takeIf { it.isNotBlank() },
+            galleryUrls = galleryUrls
         )
     }
 }

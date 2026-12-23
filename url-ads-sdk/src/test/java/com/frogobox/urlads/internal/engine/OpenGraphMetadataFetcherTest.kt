@@ -71,6 +71,44 @@ class OpenGraphMetadataFetcherTest {
     }
 
     @Test
+    fun parsesPlayStoreScreenshotsPreferringHighResSrcsetAndExcludingAppIcon() {
+        val html = """
+            <!doctype html>
+            <html><head>
+              <meta property="og:title" content="Beat Pulse Tile: Piano Rhythm - Apps on Google Play">
+              <meta property="og:image" content="https://play-lh.googleusercontent.com/pcsb/ICON_ASSET=s0-br30">
+            </head><body>
+              <img src="https://play-lh.googleusercontent.com/pcsb/ICON_ASSET=w240-h480" alt="Icon image" itemprop="image" />
+              <img src="https://play-lh.googleusercontent.com/pcsb/SHOT_ONE=w526-h296" srcset="https://play-lh.googleusercontent.com/pcsb/SHOT_ONE=w1052-h592 2x" alt="Screenshot 1 dari 24" itemprop="image" />
+              <img src="https://play-lh.googleusercontent.com/pcsb/SHOT_TWO=w526-h296" srcset="https://play-lh.googleusercontent.com/pcsb/SHOT_TWO=w1052-h592 2x" alt="Screenshot 2 dari 24" itemprop="image" />
+              <img src="https://play-lh.googleusercontent.com/pcsb/SHOT_ONE=w526-h296" alt="Screenshot 1 duplicate" itemprop="image" />
+            </body></html>
+        """.trimIndent()
+        val stream = ByteArrayInputStream(html.toByteArray(Charsets.UTF_8))
+        val sliced = OpenGraphMetadataFetcher.readHeadBounded(
+            stream = stream,
+            maxBytes = 256 * 1024,
+            extraBytesAfterHead = 32 * 1024
+        )
+        val config = UrlAdsConfig.Builder().build()
+
+        val meta = OpenGraphMetadataFetcher.parseHeadHtml(
+            html = sliced,
+            baseUrl = "https://play.google.com/store/apps/details?id=com.example.game",
+            config = config
+        )
+
+        assertEquals("https://play-lh.googleusercontent.com/pcsb/ICON_ASSET=s0-br30", meta.imageUrl)
+        assertEquals(
+            listOf(
+                "https://play-lh.googleusercontent.com/pcsb/SHOT_ONE=w1052-h592",
+                "https://play-lh.googleusercontent.com/pcsb/SHOT_TWO=w1052-h592"
+            ),
+            meta.screenshotUrls
+        )
+    }
+
+    @Test
     fun ignoresGenericShopeeHomepagePlaceholderImage() {
         val html = """
             <html><head>
@@ -132,5 +170,67 @@ class OpenGraphMetadataFetcherTest {
         assertTrue(UrlSanitizer.isLikelyDirectVideoUrl("https://cdn.example.com/clip.webm"))
         assertTrue(UrlSanitizer.isLikelyDirectVideoUrl("https://cdn.example.com/stream.m3u8"))
         assertFalse(UrlSanitizer.isLikelyDirectVideoUrl("https://www.youtube.com/watch?v=123"))
+    }
+
+    @Test
+    fun cleansYouTubeTitleSuffixAndProvidesDeterministicVideoThumbnailFallback() {
+        val html = """
+            <html><head>
+              <meta property="og:title" content="Belajar Jetpack Compose - YouTube">
+            </head></html>
+        """.trimIndent()
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(com.frogobox.urlads.model.AffiliatePlatform.ALL_DOMAINS)
+            .build()
+
+        val meta = OpenGraphMetadataFetcher.parseHeadHtml(
+            html = html,
+            baseUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            config = config
+        )
+
+        assertEquals("Belajar Jetpack Compose", meta.title)
+        assertEquals("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", meta.imageUrl)
+    }
+
+    @Test
+    fun parsesYouTubeChannelPostHeadMetaAndOfficialRssVideoThumbnails() {
+        val html = """
+            <html><head><title>YouTube</title></head><body>
+              <link rel="canonical" href="https://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw">
+              <meta property="og:title" content="Google for Developers">
+              <meta property="og:image" content="https://yt3.googleusercontent.com/avatar123=s900-c-k-c0x00ffffff-no-rj">
+              <meta property="og:description" content="Official channel for developers">
+            </body></html>
+        """.trimIndent()
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(com.frogobox.urlads.model.AffiliatePlatform.ALL_DOMAINS)
+            .build()
+
+        val meta = OpenGraphMetadataFetcher.parseHeadHtml(
+            html = html,
+            baseUrl = "https://www.youtube.com/@GoogleDevelopers",
+            config = config
+        )
+        assertEquals("Google for Developers", meta.title)
+        assertEquals("https://yt3.googleusercontent.com/avatar123=s900-c-k-c0x00ffffff-no-rj", meta.avatarUrl)
+        assertEquals("UC_x5XG1OV2P6uZZ5FSM9Ttw", OpenGraphMetadataFetcher.extractYouTubeChannelId(html))
+
+        val rss = """
+            <feed>
+              <entry><yt:videoId>tEteIRs6ma8</yt:videoId></entry>
+              <entry><yt:videoId>OPCnNlEWd3o</yt:videoId></entry>
+              <entry><yt:videoId>wNLnak_6GvQ</yt:videoId></entry>
+            </feed>
+        """.trimIndent()
+        val thumbs = OpenGraphMetadataFetcher.parseYouTubeRssVideoThumbnails(rss, config)
+        assertEquals(
+            listOf(
+                "https://i.ytimg.com/vi/tEteIRs6ma8/hqdefault.jpg",
+                "https://i.ytimg.com/vi/OPCnNlEWd3o/hqdefault.jpg",
+                "https://i.ytimg.com/vi/wNLnak_6GvQ/hqdefault.jpg"
+            ),
+            thumbs
+        )
     }
 }

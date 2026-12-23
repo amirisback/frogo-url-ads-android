@@ -190,6 +190,64 @@ private fun presetPlayStore(): List<UrlAdItem> = listOf(
     )
 )
 
+private fun presetSocialCreator(): List<UrlAdItem> = listOf(
+    UrlAdItem(
+        id = "youtube_video_sample",
+        url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        clickUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.YOUTUBE)
+    ),
+    UrlAdItem(
+        id = "youtube_channel_sample",
+        url = "https://www.youtube.com/@GoogleDevelopers",
+        clickUrl = "https://www.youtube.com/@GoogleDevelopers",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.YOUTUBE)
+    ),
+    UrlAdItem(
+        id = "tiktok_account_sample",
+        url = "https://www.tiktok.com/@tiktok",
+        title = "TikTok Official",
+        clickUrl = "https://www.tiktok.com/@tiktok",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.TIKTOK_ACCOUNT)
+    ),
+    UrlAdItem(
+        id = "instagram_account_sample",
+        url = "https://www.instagram.com/instagram/",
+        title = "Instagram",
+        clickUrl = "https://www.instagram.com/instagram/",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.INSTAGRAM)
+    ),
+    UrlAdItem(
+        id = "x_account_sample",
+        url = "https://x.com/android",
+        title = "Android",
+        clickUrl = "https://x.com/android",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.X)
+    ),
+    UrlAdItem(
+        id = "lynkid_sample",
+        url = "https://lynk.id/frogobox",
+        title = "FrogoBox Digital Store",
+        clickUrl = "https://lynk.id/frogobox",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.LYNK_ID,
+            price = "Gratis"
+        )
+    )
+)
+
 private fun presetAffiliateMix(context: Context): List<UrlAdItem> {
     val shopeeItems = loadPresetShopeeCsv(context).take(2)
     val tiktokSample = UrlAdItem(
@@ -648,6 +706,16 @@ fun UrlAdsPlaygroundScreen() {
                                     applyConfiguration("Preset: Play Store")
                                 },
                                 label = { Text("Play Store") }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    sourceItems.clear()
+                                    sourceItems.addAll(presetSocialCreator())
+                                    allowedDomainsInput = AffiliatePlatform.ALL_DOMAINS.joinToString(", ")
+                                    applyConfiguration("Preset: Social & Creator (${sourceItems.size})")
+                                },
+                                label = { Text("Social & Creator (6)") }
                             )
                             FilterChip(
                                 selected = false,

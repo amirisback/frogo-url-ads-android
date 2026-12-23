@@ -177,12 +177,14 @@ class UrlSanitizerTest {
                 platform = AffiliatePlatform.TIKTOK,
                 price = "39.000",
                 imageUrl = "https://cdn.example.com/cover.webp",
-                productPageUrl = "https://evil-example.com/phish"
+                productPageUrl = "https://evil-example.com/phish",
+                galleryUrls = listOf("https://cdn.example.com/p1.jpg", "javascript:alert(1)")
             )
         )
         val sanitizedAff2 = UrlSanitizer.sanitizeItem(affiliateWithValidImage, config)
         assertEquals("https://cdn.example.com/cover.webp", sanitizedAff2?.affiliate?.imageUrl)
         assertNull(sanitizedAff2?.affiliate?.productPageUrl)
+        assertEquals(listOf("https://cdn.example.com/p1.jpg"), sanitizedAff2?.affiliate?.galleryUrls)
     }
 
     @Test

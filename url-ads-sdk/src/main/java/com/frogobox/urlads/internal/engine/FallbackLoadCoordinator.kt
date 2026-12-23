@@ -4,6 +4,7 @@ import com.frogobox.urlads.internal.security.UrlAdsLogger
 import com.frogobox.urlads.internal.security.UrlSanitizer
 import com.frogobox.urlads.internal.security.UrlValidationResult
 import com.frogobox.urlads.model.AdContentType
+import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.UrlAdError
 import com.frogobox.urlads.model.UrlAdErrorCode
 import com.frogobox.urlads.model.UrlAdItem
@@ -60,7 +61,8 @@ internal class FallbackLoadCoordinator(
             triedIds.add(candidate.id)
 
             val shouldRenderAsAffiliateCard = candidate.contentType == AdContentType.AFFILIATE_CARD ||
-                (candidate.contentType == AdContentType.AUTO && candidate.affiliate != null)
+                (candidate.contentType == AdContentType.AUTO &&
+                    (candidate.affiliate != null || AffiliatePlatform.detect(candidate.url) != AffiliatePlatform.OTHER))
             if (shouldRenderAsAffiliateCard) {
                 when (val check = UrlSanitizer.validate(candidate.url, config)) {
                     is UrlValidationResult.Valid -> {

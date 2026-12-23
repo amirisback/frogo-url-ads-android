@@ -9,6 +9,10 @@ plugins {
 android {
     namespace = ProjectSetting.LIBRARY_NAMESPACE
 
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
     publishing {
         singleVariant("release") {
             withSourcesJar()
@@ -28,6 +32,8 @@ dependencies {
     implementation(libs.androidx.webkit)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
 }
 
 publishing {

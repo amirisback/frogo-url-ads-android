@@ -93,7 +93,61 @@ class AffiliateCsvParserTest {
         assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://evil-shopee.co.id/phish"))
         assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://not-tiktok.com/fake"))
         assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://evil-play.google.com/store/apps/details?id=x"))
+        assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://evil-youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://fake-instagram.com/user"))
+        assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://evil-x.com/user"))
+        assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://not-lynk.id/user"))
         assertEquals(AffiliatePlatform.OTHER, AffiliatePlatform.detect("https://example.com"))
+    }
+
+    @Test
+    fun detectsSocialAndCreatorPlatformsAndExtractsHandlesAndYouTubeIds() {
+        assertEquals(AffiliatePlatform.YOUTUBE, AffiliatePlatform.detect("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals(AffiliatePlatform.YOUTUBE, AffiliatePlatform.detect("https://youtu.be/dQw4w9WgXcQ"))
+        assertEquals(AffiliatePlatform.YOUTUBE, AffiliatePlatform.detect("https://www.youtube.com/@GoogleDevelopers"))
+        assertEquals(AffiliatePlatform.TIKTOK_ACCOUNT, AffiliatePlatform.detect("https://www.tiktok.com/@frogobox"))
+        assertEquals(AffiliatePlatform.INSTAGRAM, AffiliatePlatform.detect("https://www.instagram.com/frogobox/"))
+        assertEquals(AffiliatePlatform.X, AffiliatePlatform.detect("https://x.com/android"))
+        assertEquals(AffiliatePlatform.X, AffiliatePlatform.detect("https://twitter.com/android"))
+        assertEquals(AffiliatePlatform.LYNK_ID, AffiliatePlatform.detect("https://lynk.id/frogobox"))
+
+        assertEquals("dQw4w9WgXcQ", AffiliatePlatform.extractYouTubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", AffiliatePlatform.extractYouTubeVideoId("https://youtu.be/dQw4w9WgXcQ?si=abc"))
+        assertEquals("dQw4w9WgXcQ", AffiliatePlatform.extractYouTubeVideoId("https://www.youtube.com/shorts/dQw4w9WgXcQ"))
+        assertNull(AffiliatePlatform.extractYouTubeVideoId("https://www.youtube.com/@GoogleDevelopers"))
+        assertTrue(AffiliatePlatform.isYouTubeChannelUrl("https://www.youtube.com/@GoogleDevelopers"))
+
+        assertEquals("@GoogleDevelopers", AffiliatePlatform.extractHandle("https://www.youtube.com/@GoogleDevelopers"))
+        assertEquals("@frogobox", AffiliatePlatform.extractHandle("https://www.tiktok.com/@frogobox"))
+        assertEquals("@frogobox", AffiliatePlatform.extractHandle("https://www.instagram.com/frogobox/"))
+        assertNull(AffiliatePlatform.extractHandle("https://www.instagram.com/reel/abc123/"))
+        assertEquals("@android", AffiliatePlatform.extractHandle("https://x.com/android"))
+        assertEquals("@frogobox", AffiliatePlatform.extractHandle("https://lynk.id/frogobox/ebook"))
+    }
+
+    @Test
+    fun parsesCsvRowsForYouTubeTikTokAccountInstagramXAndLynkId() {
+        val csv = """
+            ID Produk,Nama Produk,Platform,Link Produk
+            yt1,Tutorial Kotlin,YouTube,https://www.youtube.com/watch?v=dQw4w9WgXcQ
+            tt1,Akun Resmi,Akun TikTok,https://www.tiktok.com/@frogobox
+            ig1,IG Resmi,Instagram,https://www.instagram.com/frogobox/
+            x1,Akun X Resmi,X,https://x.com/android
+            ln1,Ebook Kotlin,Lynk.id,https://lynk.id/frogobox
+        """.trimIndent()
+
+        val items = AffiliateCsvParser.parse(csv)
+        assertEquals(5, items.size)
+        assertEquals(AffiliatePlatform.YOUTUBE, items[0].affiliate?.platform)
+        assertEquals("Tonton di YouTube", items[0].ctaText)
+        assertEquals(AffiliatePlatform.TIKTOK_ACCOUNT, items[1].affiliate?.platform)
+        assertEquals("Ikuti di TikTok", items[1].ctaText)
+        assertEquals(AffiliatePlatform.INSTAGRAM, items[2].affiliate?.platform)
+        assertEquals("Ikuti di Instagram", items[2].ctaText)
+        assertEquals(AffiliatePlatform.X, items[3].affiliate?.platform)
+        assertEquals("Ikuti di X", items[3].ctaText)
+        assertEquals(AffiliatePlatform.LYNK_ID, items[4].affiliate?.platform)
+        assertEquals("Buka di Lynk.id", items[4].ctaText)
     }
 
     @Test
