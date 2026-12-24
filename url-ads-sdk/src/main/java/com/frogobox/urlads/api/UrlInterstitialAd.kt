@@ -51,6 +51,14 @@ class UrlInterstitialAd(context: Context) {
     fun load(callback: UrlInterstitialLoadCallback? = null) {
         if (destroyedFlag.get()) return
 
+        // Join before validating: sources or caps may have changed since the running load began.
+        synchronized(lifecycleLock) {
+            if (loading) {
+                callback?.let(pendingLoadCallbacks::add)
+                return
+            }
+        }
+
         val runtimeState = UrlAdsRuntime.currentState()
         if (runtimeState == null) {
             dispatchLoadFailure(
