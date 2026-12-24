@@ -21,13 +21,13 @@
 
 ## Live Running Examples
 
-Real running captures from `:app` (**URL Ads Playground**) rendered on Android (`1080×2400`). They were taken before the latest changes: the dashboard now also has a **Request & Show Ad** button, and YouTube cards now show only the title and images you supply.
+Real running captures from `:app` (**URL Ads Playground**) rendered on Android (`1080×2400`). The dashboard and Tokopedia/TikTok cards below reflect the latest **Request & Show Ad** and official TikTok Embed Player flows; the earlier YouTube capture (`6`) predates the change where YouTube cards show only developer-supplied titles and images.
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/assets/screenshots/01_playground_dashboard.png" width="210" alt="URL Ads Playground Dashboard" /><br />
-      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; QA presets</sub>
+      <img src="docs/assets/screenshots/01_playground_dashboard.png" width="210" alt="URL Ads Playground Dashboard with Request and Show Ad button and Tokopedia & TikTok preset" /><br />
+      <sub><b>1. Playground Dashboard</b><br />Request &amp; Show Ad + 9 QA presets</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/02_interstitial_web_page.png" width="210" alt="Web Page Interstitial" /><br />
@@ -41,7 +41,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   <tr>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/04_interstitial_shopee_affiliate.png" width="210" alt="Shopee Affiliate Card" /><br />
-      <sub><b>4. Shopee / Tokopedia / TikTok Shop</b><br />5 native &amp; playable variants + CSV</sub>
+      <sub><b>4. Shopee Affiliate</b><br />5 native &amp; playable variants + CSV</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/05_interstitial_play_store.png" width="210" alt="Google Play Store Promo Card" /><br />
@@ -49,12 +49,40 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/06_interstitial_social_creator.png" width="210" alt="Social and Creator Promo Card" /><br />
-      <sub><b>6. Social &amp; Creator Card</b><br />YouTube, TikTok, IG, X, Lynk.id, Tokopedia stores</sub>
+      <sub><b>6. Social &amp; Creator Card</b><br />YouTube, TikTok, IG, X, Lynk.id</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/08_interstitial_tokopedia_product.png" width="210" alt="Tokopedia Product Card" /><br />
+      <sub><b>7. Tokopedia Product</b><br /><code>AffiliatePlatform.TOKOPEDIA</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/09_interstitial_tokopedia_store.png" width="210" alt="Tokopedia Store Card" /><br />
+      <sub><b>8. Tokopedia Store</b><br /><code>AffiliatePlatform.TOKOPEDIA_STORE</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/10_interstitial_tiktok_profile.png" width="210" alt="TikTok Profile Playable Quiz Poll Card" /><br />
+      <sub><b>9. TikTok Profile (Quiz Poll)</b><br /><code>AffiliatePlatform.TIKTOK_ACCOUNT</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/11_interstitial_tiktok_product.png" width="210" alt="TikTok Shop Product Card" /><br />
+      <sub><b>10. TikTok Shop Product</b><br /><code>AffiliatePlatform.TIKTOK_PRODUCT</code></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/12_interstitial_tiktok_affiliate.png" width="210" alt="TikTok Affiliate Playable Gift Picker Card" /><br />
+      <sub><b>11. TikTok Affiliate (Gift Picker)</b><br /><code>AffiliatePlatform.TIKTOK</code> playable</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/assets/screenshots/13_interstitial_tiktok_video.png" width="210" alt="TikTok Official Embed Player Interstitial" /><br />
+      <sub><b>12. TikTok Video Embed Player</b><br />Muted official player + Shop CTA</sub>
     </td>
   </tr>
 </table>
 
-> See all **7 full-resolution captures** (including **[Security Sanitization & Event Console](docs/assets/screenshots/07_event_console_security.png)**) with interactive zoom lightbox and paired Kotlin snippets on **[Live Running Showcase](https://amirisback.github.io/frogo-url-ads-android/#showcase)**.
+> See all **13 full-resolution captures** (including **[Security Sanitization & Event Console](docs/assets/screenshots/07_event_console_security.png)**) with interactive zoom lightbox, platform filters, and paired Kotlin snippets on **[Live Running Showcase](https://amirisback.github.io/frogo-url-ads-android/#showcase)**.
 
 ---
 

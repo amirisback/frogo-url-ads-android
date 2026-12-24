@@ -212,16 +212,19 @@
         <h2>Live Running Showcase</h2>
         <p class="section-intro">
           Every capture below was recorded directly from the running <code>:app</code> (URL Ads Playground)
-          at <code>1080×2400</code> resolution — zero synthetic mockups. They were taken before the latest changes: the dashboard
-          now also has a <strong>Request &amp; Show Ad</strong> button, and YouTube cards now show only the title and images you supply. Tap any phone frame to inspect full-size
-          in the lightbox or expand its paired Kotlin snippet.
+          at <code>1080×2400</code> resolution — zero synthetic mockups. The dashboard and all six Tokopedia &amp; TikTok captures
+          reflect the latest <strong>Request &amp; Show Ad</strong> and official TikTok Embed Player flows; the earlier YouTube capture
+          predates the change where YouTube cards show only developer-supplied titles and images. Tap any phone frame to inspect
+          full-size in the lightbox or expand its paired Kotlin snippet.
         </p>
 
         <div class="filter-bar" role="group" aria-label="Filter showcase screenshots by category">
-          <button type="button" class="filter-pill" data-showcase-filter="all" aria-pressed="true">All (7)</button>
+          <button type="button" class="filter-pill" data-showcase-filter="all" aria-pressed="true">All (13)</button>
           <button type="button" class="filter-pill" data-showcase-filter="dashboard" aria-pressed="false">Dashboard</button>
           <button type="button" class="filter-pill" data-showcase-filter="web-image" aria-pressed="false">Web &amp; Image</button>
           <button type="button" class="filter-pill" data-showcase-filter="affiliate" aria-pressed="false">Shopee Affiliate</button>
+          <button type="button" class="filter-pill" data-showcase-filter="tokopedia" aria-pressed="false">Tokopedia</button>
+          <button type="button" class="filter-pill" data-showcase-filter="tiktok" aria-pressed="false">TikTok</button>
           <button type="button" class="filter-pill" data-showcase-filter="play-store" aria-pressed="false">Play Store</button>
           <button type="button" class="filter-pill" data-showcase-filter="social" aria-pressed="false">Social &amp; Creator</button>
           <button type="button" class="filter-pill" data-showcase-filter="security" aria-pressed="false">Security &amp; Logs</button>
@@ -233,7 +236,7 @@
             <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: URL Ads Playground Dashboard">
               <div class="phone-bezel">
                 <div class="phone-screen">
-                  <img src="assets/screenshots/01_playground_dashboard.png" alt="URL Ads Playground dashboard running on Android showing SDK status badge, Pool counter, QA presets, and Interstitial Controls" width="1080" height="2400" loading="eager" decoding="async" />
+                  <img src="assets/screenshots/01_playground_dashboard.png" alt="URL Ads Playground dashboard running on Android showing Request and Show Ad button, SDK status badge, Pool 6/6 counter, and Tokopedia and TikTok preset chip" width="1080" height="2400" loading="eager" decoding="async" />
                   <span class="zoom-pill" aria-hidden="true">Zoom</span>
                 </div>
               </div>
@@ -241,7 +244,7 @@
             <div class="showcase-meta">
               <span class="showcase-tag">Dashboard • :app Sample</span>
               <h3 class="showcase-title">URL Ads Playground Dashboard</h3>
-              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), sanitized pool counter, interactive QA presets, and runtime controls.</p>
+              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), one-tap <strong>Request &amp; Show Ad</strong> trigger, sanitized pool counter, and all 9 QA presets including <code>Tokopedia &amp; TikTok (6)</code>.</p>
             </div>
             <details class="snippet-disclosure">
               <summary>View matching Kotlin snippet</summary>
@@ -435,6 +438,225 @@ UrlAdsSdk.initialize(applicationContext) {
           </article>
 
           <!-- Card 7 -->
+          <article class="showcase-card" data-category="tokopedia">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: Tokopedia Product Card">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/08_interstitial_tokopedia_product.png" alt="Live Tokopedia product native interstitial card displaying product title, sold count, Rp49,9RB price, store chip, and Beli di Tokopedia button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">AffiliatePlatform.TOKOPEDIA</span>
+              <h3 class="showcase-title">Tokopedia Product Card</h3>
+              <p class="showcase-caption">Green-branded native product card with price, sold count, and button-only click handoff. Tokopedia pages are never read — supply <code>title</code> and optional <code>imageUrl</code>.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>UrlAdItem(
+    url = "https://www.tokopedia.com/tokosaya/kaos-polos",
+    title = "Kaos Polos Hitam",
+    contentType = AdContentType.AFFILIATE_CARD,
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TOKOPEDIA,
+        price = "49,9RB",
+        soldCount = "2RB+",
+        shopName = "Toko Saya"
+    )
+)</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 8 -->
+          <article class="showcase-card" data-category="tokopedia">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: Tokopedia Store Card">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/09_interstitial_tokopedia_store.png" alt="Live Tokopedia store native interstitial card showing store handle pill, title, and Kunjungi Toko button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">AffiliatePlatform.TOKOPEDIA_STORE</span>
+              <h3 class="showcase-title">Tokopedia Store Card</h3>
+              <p class="showcase-caption">Auto-detected from <code>tokopedia.com/{store}</code> URLs with store pill badge and button-only <strong>Kunjungi Toko</strong> handoff. Supply your own store banner via <code>imageUrl</code> if desired.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>UrlAdItem(
+    url = "https://www.tokopedia.com/samsung-digital",
+    title = "Contoh Toko Tokopedia",
+    contentType = AdContentType.AFFILIATE_CARD,
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TOKOPEDIA_STORE
+    )
+)</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 9 -->
+          <article class="showcase-card" data-category="tiktok">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: TikTok Profile Card (Playable Quiz Poll)">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/10_interstitial_tiktok_profile.png" alt="Live TikTok profile native interstitial card using interactive quiz poll playable variant with @tiktok handle and Ikuti di TikTok button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">AffiliatePlatform.TIKTOK_ACCOUNT • Playable</span>
+              <h3 class="showcase-title">TikTok Profile (Quiz Poll)</h3>
+              <p class="showcase-caption">Interactive <code>PLAYABLE_QUIZ_POLL</code> variant with auto-extracted <code>@handle</code> and button-only <strong>Ikuti di TikTok</strong> action. TikTok profile pages are never read.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>UrlAdItem(
+    url = "https://www.tiktok.com/@tiktok",
+    title = "TikTok Official",
+    contentType = AdContentType.AFFILIATE_CARD,
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TIKTOK_ACCOUNT
+    )
+)</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 10 -->
+          <article class="showcase-card" data-category="tiktok">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: TikTok Shop Product Card">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/11_interstitial_tiktok_product.png" alt="Live TikTok Shop product native interstitial card displaying Rp49,9RB price, sold count, shop label, and Lihat di TikTok Shop button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">AffiliatePlatform.TIKTOK_PRODUCT</span>
+              <h3 class="showcase-title">TikTok Shop Product Card</h3>
+              <p class="showcase-caption">Detects <code>shop-id.tokopedia.com/pdp/…</code>, <code>/view/product/…</code>, and <code>vt.tokopedia.com</code> share links via <code>UrlAdItem.fromSharedText(...)</code> with button-only click handoff.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>// Split copied share text into title + link automatically
+val item = UrlAdItem.fromSharedText(
+    "Kaos Polos Hitam https://vt.tokopedia.com/t/ZSxxxx/"
+)
+// Or construct explicitly with your own media URLs
+UrlAdItem(
+    url = "https://shop-id.tokopedia.com/pdp/kaos-polos/12345",
+    title = "Kaos Polos Hitam",
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TIKTOK_PRODUCT,
+        price = "49,9RB",
+        soldCount = "2RB+",
+        shopName = "TikTok Shop Demo"
+    )
+)</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 11 -->
+          <article class="showcase-card" data-category="tiktok">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: TikTok Affiliate Card (Playable Gift Picker)">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/12_interstitial_tiktok_affiliate.png" alt="Live TikTok Affiliate native interstitial card using interactive gift picker mini-game variant with Rp49,9RB price and Beli di TikTok Shop button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">AffiliatePlatform.TIKTOK • Playable</span>
+              <h3 class="showcase-title">TikTok Affiliate (Gift Picker)</h3>
+              <p class="showcase-caption">Interactive <code>PLAYABLE_GIFT_PICKER</code> mini-game rotates automatically with editorial cards; tapping gift boxes stays in-card and only the CTA button opens the link.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>UrlAdItem(
+    url = "https://vt.tiktok.com/ZSxxxx/",
+    title = "Contoh Affiliate TikTok",
+    contentType = AdContentType.AFFILIATE_CARD,
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TIKTOK,
+        price = "49,9RB",
+        soldCount = "2RB+",
+        shopName = "TikTok Shop Demo"
+    )
+)</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 12 -->
+          <article class="showcase-card" data-category="tiktok">
+            <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: TikTok Official Embed Player">
+              <div class="phone-bezel">
+                <div class="phone-screen">
+                  <img src="assets/screenshots/13_interstitial_tiktok_video.png" alt="Live interstitial playing a TikTok video muted inside TikTok official Embed Player with @scout2015 label and Beli di TikTok Shop button" width="1080" height="2400" loading="lazy" decoding="async" />
+                  <span class="zoom-pill" aria-hidden="true">Zoom</span>
+                </div>
+              </div>
+            </button>
+            <div class="showcase-meta">
+              <span class="showcase-tag">TikTok Official Embed Player</span>
+              <h3 class="showcase-title">TikTok Video Embed Player</h3>
+              <p class="showcase-caption">Full <code>tiktok.com/@user/video/{id}</code> links play muted in TikTok's official Embed Player beside the creator handle and CTA. Include <code>tiktok.com</code> when setting <code>allowedDomains</code>.</p>
+            </div>
+            <details class="snippet-disclosure">
+              <summary>View matching Kotlin snippet</summary>
+              <div class="mini-code-wrap">
+                <div class="mini-code-head">
+                  <span>Kotlin</span>
+                  <button type="button" class="copy-btn" data-copy-btn><span class="copy-label">Copy</span></button>
+                </div>
+                <pre><code>UrlAdsSdk.initialize(applicationContext) {
+    adSources = listOf(
+        UrlAdItem(
+            url = "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+            title = "Contoh Video TikTok",
+            clickBehavior = ClickBehavior.EXTERNAL_BROWSER
+        )
+    )
+    allowedDomains = AffiliatePlatform.ALL_DOMAINS // includes tiktok.com
+}</code></pre>
+              </div>
+            </details>
+          </article>
+
+          <!-- Card 13 -->
           <article class="showcase-card" data-category="security">
             <button type="button" class="phone-trigger" aria-label="Inspect full-size screenshot: Security Sanitization and Event Console">
               <div class="phone-bezel">
@@ -1611,7 +1833,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
   <!-- Native Modal Lightbox (<dialog>) -->
   <dialog id="showcase-lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-title">
     <div class="lightbox-toolbar">
-      <span id="lightbox-counter" class="lightbox-counter">1 / 7</span>
+      <span id="lightbox-counter" class="lightbox-counter">1 / 13</span>
       <div class="lightbox-controls">
         <button type="button" id="lightbox-prev" class="icon-btn" aria-label="Previous screenshot">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
