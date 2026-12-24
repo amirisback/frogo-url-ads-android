@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Frogo URL Ads (v1.0.0) | Android Interstitial SDK Documentation</title>
-  <meta name="description" content="Zero-tracking, security-hardened Android Interstitial Ads SDK driven by developer-supplied URLs, Direct Images, and 15 Native Affiliate Card variants." />
+  <meta name="description" content="Zero-tracking, security-hardened Android Interstitial Ads SDK driven by developer-supplied URLs, Direct Images, 15 Native Affiliate Card variants, and TikTok videos in TikTok's official player." />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
   <script>
@@ -127,6 +127,7 @@
           <ul class="toc-list">
             <li><a href="#installation" class="toc-link">Installation (JitPack)</a></li>
             <li><a href="#quick-start" class="toc-link">Quick Start &amp; Guides</a></li>
+            <li><a href="#behavior" class="toc-link">Load, Show &amp; Click Behavior</a></li>
           </ul>
         </div>
 
@@ -151,7 +152,7 @@
             <li><a href="#api-reference" class="toc-link">Configuration &amp; API</a></li>
             <li><a href="#api-config" class="toc-link">UrlAdsConfig</a></li>
             <li><a href="#api-items" class="toc-link">UrlAdItem &amp; Metadata</a></li>
-            <li><a href="#api-platforms" class="toc-link">AffiliatePlatform (9)</a></li>
+            <li><a href="#api-platforms" class="toc-link">AffiliatePlatform (12)</a></li>
             <li><a href="#api-errors" class="toc-link">UrlAdErrorCode (10)</a></li>
             <li><a href="#api-methods" class="toc-link">SDK &amp; Ad Methods</a></li>
           </ul>
@@ -167,8 +168,8 @@
         <h1>Frogo URL Ads</h1>
         <p class="lead-copy">
           Zero-tracking, security-hardened Android Interstitial Ads SDK driven directly by your own URLs —
-          supporting interactive web landing pages, direct image creatives, and 15 native Affiliate Card variants
-          (including playable mini-games) with an AdMob-like <code>initialize -&gt; load -&gt; isReady -&gt; show</code> API.
+          supporting interactive web landing pages, direct image creatives, 15 native Affiliate Card variants
+          (including playable mini-games), and TikTok videos in TikTok's official player, with an AdMob-like <code>initialize -&gt; load -&gt; isReady -&gt; show</code> API.
         </p>
 
         <div class="badge-strip" aria-label="SDK highlights">
@@ -176,7 +177,7 @@
           <span class="meta-badge">minSdk 24</span>
           <span class="meta-badge meta-badge--success">Zero Tracking</span>
           <span class="meta-badge">Pure Android View</span>
-          <span class="meta-badge">~358 KB AAR</span>
+          <span class="meta-badge">~390 KB AAR</span>
         </div>
 
         <div class="hero-actions">
@@ -211,7 +212,8 @@
         <h2>Live Running Showcase</h2>
         <p class="section-intro">
           Every capture below was recorded directly from the running <code>:app</code> (URL Ads Playground)
-          at <code>1080×2400</code> resolution — zero synthetic mockups. Tap any phone frame to inspect full-size
+          at <code>1080×2400</code> resolution — zero synthetic mockups. They were taken before the latest changes: the dashboard
+          now also has a <strong>Request &amp; Show Ad</strong> button, and YouTube cards now show only the title and images you supply. Tap any phone frame to inspect full-size
           in the lightbox or expand its paired Kotlin snippet.
         </p>
 
@@ -239,7 +241,7 @@
             <div class="showcase-meta">
               <span class="showcase-tag">Dashboard • :app Sample</span>
               <h3 class="showcase-title">URL Ads Playground Dashboard</h3>
-              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), sanitized pool counter, 9 interactive QA presets, and runtime controls.</p>
+              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), sanitized pool counter, interactive QA presets, and runtime controls.</p>
             </div>
             <details class="snippet-disclosure">
               <summary>View matching Kotlin snippet</summary>
@@ -480,6 +482,14 @@ UrlAdsSdk.initialize(applicationContext) {
           namespace remains <code>com.frogobox.urlads</code> for full import stability.
         </p>
 
+        <div class="callout">
+          <div>
+            <strong>Not released yet:</strong> <code>1.0.0</code> has no tag or release on GitHub so far. The dependency below resolves
+            only after it is published on the
+            <a href="https://github.com/amirisback/frogo-url-ads-android/releases" target="_blank" rel="noopener noreferrer">releases page</a>.
+          </div>
+        </div>
+
         <div class="code-shell" data-tabs>
           <div class="code-header">
             <div class="code-tablist" role="tablist" aria-label="Gradle build script language">
@@ -552,6 +562,7 @@ dependencies {
               <button type="button" class="code-tab" role="tab" id="qs-tab-compose" aria-controls="qs-panel-compose" aria-selected="false" tabindex="-1">Jetpack Compose</button>
               <button type="button" class="code-tab" role="tab" id="qs-tab-java" aria-controls="qs-panel-java" aria-selected="false" tabindex="-1">Java (Builder)</button>
               <button type="button" class="code-tab" role="tab" id="qs-tab-csv" aria-controls="qs-panel-csv" aria-selected="false" tabindex="-1">Affiliate CSV</button>
+              <button type="button" class="code-tab" role="tab" id="qs-tab-links" aria-controls="qs-panel-links" aria-selected="false" tabindex="-1">Tokopedia &amp; TikTok</button>
               <button type="button" class="code-tab" role="tab" id="qs-tab-remote" aria-controls="qs-panel-remote" aria-selected="false" tabindex="-1">Remote Config</button>
             </div>
             <button type="button" class="copy-btn" data-copy-btn>
@@ -732,6 +743,43 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
 }</code></pre>
           </div>
 
+          <div id="qs-panel-links" class="code-panel" role="tabpanel" aria-labelledby="qs-tab-links" hidden>
+            <pre><code><span class="tok-com">// Full links are detected automatically and rendered as native cards</span>
+<span class="tok-type">UrlAdsSdk</span>.updateUrls(
+    listOf(
+        <span class="tok-str">"https://www.tokopedia.com/tokosaya/kaos-polos"</span>,      <span class="tok-com">// TOKOPEDIA</span>
+        <span class="tok-str">"https://www.tokopedia.com/tokosaya"</span>,                 <span class="tok-com">// TOKOPEDIA_STORE</span>
+        <span class="tok-str">"https://www.tiktok.com/@tokosaya"</span>,                   <span class="tok-com">// TIKTOK_ACCOUNT</span>
+        <span class="tok-str">"https://shop-id.tokopedia.com/pdp/kaos-polos/12345"</span>, <span class="tok-com">// TIKTOK_PRODUCT</span>
+        <span class="tok-str">"https://vt.tiktok.com/ZSxxxx/"</span>                       <span class="tok-com">// TIKTOK (affiliate)</span>
+    )
+)
+
+<span class="tok-com">// Text copied from an app's share button: the title and link are split for you.</span>
+<span class="tok-com">// Returns null when the text has no link.</span>
+<span class="tok-kw">val</span> sharedItem = <span class="tok-type">UrlAdItem</span>.fromSharedText(<span class="tok-str">"Kaos Polos Hitam https://vt.tokopedia.com/t/ZSxxxx/"</span>)
+
+<span class="tok-com">// Other short links hide their destination, so set the platform when it is not the default</span>
+<span class="tok-kw">val</span> storeItem = <span class="tok-type">UrlAdItem</span>(
+    url = <span class="tok-str">"https://tokopedia.link/xxxx"</span>,
+    title = <span class="tok-str">"Toko Saya"</span>,
+    affiliate = <span class="tok-type">AffiliateMetadata</span>(platform = <span class="tok-type">AffiliatePlatform</span>.TOKOPEDIA_STORE)
+)
+
+<span class="tok-com">// Tokopedia and TikTok pages are never read: supply media you have permission to use.</span>
+<span class="tok-com">// A full TikTok video link plays in TikTok's official player. Short links have no video ID.</span>
+<span class="tok-com">// If you set allowedDomains, include your media domains, and tiktok.com for TikTok videos.</span>
+<span class="tok-kw">val</span> videoItem = <span class="tok-type">UrlAdItem</span>(
+    url = <span class="tok-str">"https://vt.tokopedia.com/t/ZSxxxx/"</span>,
+    title = <span class="tok-str">"Kaos Polos Hitam"</span>,
+    affiliate = <span class="tok-type">AffiliateMetadata</span>(
+        platform = <span class="tok-type">AffiliatePlatform</span>.TIKTOK_PRODUCT,
+        imageUrl = <span class="tok-str">"https://cdn.example.com/kaos.jpg"</span>,
+        videoUrl = <span class="tok-str">"https://www.tiktok.com/@tokosaya/video/1234567890123456789"</span> <span class="tok-com">// or a direct .mp4 file</span>
+    )
+)</code></pre>
+          </div>
+
           <div id="qs-panel-remote" class="code-panel" role="tabpanel" aria-labelledby="qs-tab-remote" hidden>
             <pre><code><span class="tok-com">// Swap active URLs atomically after Firebase Remote Config or backend API fetch.</span>
 <span class="tok-com">// No need to call UrlAdsSdk.initialize() again; security sanitization runs automatically.</span>
@@ -749,6 +797,48 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
 <span class="tok-kw">val</span> validPoolSize = <span class="tok-type">UrlAdsSdk</span>.getActiveSourceCount()
 <span class="tok-kw">val</span> remainingCooldownMs = <span class="tok-type">UrlAdsSdk</span>.getRemainingCooldownMillis()</code></pre>
           </div>
+        </div>
+      </section>
+
+      <!-- LOAD, SHOW & CLICK BEHAVIOR -->
+      <section id="behavior" class="doc-section">
+        <p class="section-kicker">Runtime Rules</p>
+        <h2>Load, Show &amp; Click Behavior</h2>
+        <p class="section-intro">
+          What your app can expect in the cases that are easy to miss.
+        </p>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Situation</th>
+                <th>What the SDK does</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>load()</code> is called while another load is running</td>
+                <td>The call joins the running load, and both callbacks get the same result.</td>
+              </tr>
+              <tr>
+                <td>The device is offline, or an affiliate link's host cannot be resolved</td>
+                <td>Tries the next ad, up to <code>maxFallbackAttempts</code>, then calls <code>onAdFailedToLoad</code>. The code is <code>NETWORK_UNAVAILABLE</code> when every attempt failed for that reason.</td>
+              </tr>
+              <tr>
+                <td>Android blocks the ad screen, for example because the app is in the background</td>
+                <td><code>show()</code> gets no callback. Later <code>show()</code> calls return <code>ALREADY_SHOWING</code> for up to 60 seconds, then work again. Call <code>show()</code> only from a visible screen.</td>
+              </tr>
+              <tr>
+                <td>The user taps an affiliate card outside its button</td>
+                <td>Nothing opens and <code>onAdClicked</code> is not called. Mini-games still react to taps, and links inside TikTok's player still open and count as clicks.</td>
+              </tr>
+              <tr>
+                <td>The user taps the button on an affiliate card</td>
+                <td>Opens the external app or browser, unless the item sets its own <code>clickBehavior</code> or the global value is <code>CALLBACK_ONLY</code>. A global <code>IN_APP_WEBVIEW</code> does not apply to affiliate cards; set it on the item.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -795,6 +885,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
         <p class="section-intro">
           Each platform family ships <strong>3 curated editorial layouts</strong> and <strong>2 interactive playable mini-games</strong>.
           <code>AffiliateVariantRandomizer</code> guarantees the same layout never repeats twice in a row within a family.
+          Cards open only from their button. Ads with a TikTok video use a separate layout, with the player next to the product details.
         </p>
 
         <div class="card-grid-3">
@@ -881,18 +972,18 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
           <!-- Family 3: Social & Creator -->
           <div class="variant-card">
             <div class="variant-head">
-              <h3>Social &amp; Creator</h3>
+              <h3>Social, Creator &amp; Tokopedia Store</h3>
               <span class="pill-mini">3 Editorial + 2 Playable</span>
             </div>
             <p class="variant-sublabel">Editorial (3)</p>
             <ul class="variant-list">
               <li>
                 <div class="variant-name-row"><code>SPOTLIGHT_CREATOR_HERO</code></div>
-                Full-bleed video thumbnail or banner spotlight with extracted <code>@handle</code> badge.
+                Full-bleed image or banner spotlight with extracted <code>@handle</code> badge.
               </li>
               <li>
                 <div class="variant-name-row"><code>FLOATING_CREATOR_CARD</code></div>
-                Creator avatar, platform styling, and prefetched post gallery preview card.
+                Creator avatar, platform styling, and post gallery preview card.
               </li>
               <li>
                 <div class="variant-name-row"><code>CREATOR_SHOWCASE_SHEET</code></div>
@@ -1033,7 +1124,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
               </span>
               <ul class="dodont-list">
                 <li><strong>Supply multiple ranked URLs</strong> with <code>RotationStrategy.WEIGHTED</code> and <code>maxFallbackAttempts = 2..3</code> so dead <code>4xx</code>/<code>5xx</code> links fail over cleanly during preflight.</li>
-                <li><strong>Leverage automatic prefetching</strong>: calling <code>load()</code> early warms OpenGraph images, avatars, and Play Store screenshots in background memory before <code>show()</code>.</li>
+                <li><strong>Leverage automatic prefetching</strong>: calling <code>load()</code> early warms your images and, where pages can be read, OpenGraph artwork and Play Store screenshots before <code>show()</code>.</li>
                 <li><strong>Use <code>UrlAdsSdk.updateSources()</code></strong> for live Remote Config campaign updates without restarting the app.</li>
               </ul>
             </div>
@@ -1184,7 +1275,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>maxFallbackAttempts</code></td>
                   <td class="mono-cell"><code>2</code></td>
-                  <td>Strictly clamped to <code>0..5</code>. Never repeats a failed candidate within the same <code>load()</code> cycle.</td>
+                  <td>Strictly clamped to <code>0..5</code>. Also applies to affiliate cards whose host cannot be resolved (for example, offline). Never repeats a failed candidate within the same <code>load()</code> cycle.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>cooldownSeconds</code></td>
@@ -1199,7 +1290,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>clickBehavior</code></td>
                   <td class="mono-cell"><code>EXTERNAL_BROWSER</code></td>
-                  <td><code>EXTERNAL_BROWSER</code> (safe <code>ACTION_VIEW</code>), <code>IN_APP_WEBVIEW</code>, or <code>CALLBACK_ONLY</code>.</td>
+                  <td><code>EXTERNAL_BROWSER</code> (safe <code>ACTION_VIEW</code>), <code>IN_APP_WEBVIEW</code>, or <code>CALLBACK_ONLY</code>. Affiliate cards ignore a global <code>IN_APP_WEBVIEW</code>; set it per item.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>allowHttp</code></td>
@@ -1252,7 +1343,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>AdContentType</code> (5)</td>
                   <td class="mono-cell"><code>AUTO</code>, <code>WEB_PAGE</code>, <code>IMAGE</code>, <code>AFFILIATE_CARD</code>, <code>VIDEO</code></td>
-                  <td><code>AUTO</code> sniffs image extensions/MIME vs web pages; <code>VIDEO</code> renders via hardened WebView fallback in v1.0.0.</td>
+                  <td><code>AUTO</code> sniffs image extensions/MIME vs web pages; <code>VIDEO</code> renders via hardened WebView fallback in v1.0.0. For TikTok videos, use an affiliate card with a full TikTok video link.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>RotationStrategy</code> (3)</td>
@@ -1412,8 +1503,8 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>ALREADY_SHOWING</code></td>
-                  <td>Another interstitial session is currently displayed on screen.</td>
-                  <td>Ignore duplicate trigger until <code>onAdDismissed</code> fires.</td>
+                  <td>Another interstitial session is currently displayed, or Android blocked the previous ad screen less than 60 seconds ago.</td>
+                  <td>Ignore the trigger and continue the user flow; try again after <code>onAdDismissed</code> or the next natural pause.</td>
                 </tr>
               </tbody>
             </table>
@@ -1476,7 +1567,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>UrlInterstitialAd.show</code></td>
                   <td class="mono-cell"><code>show(activity, callback: UrlInterstitialShowCallback? = null)</code></td>
-                  <td>Launches edge-to-edge <code>UrlInterstitialActivity</code> and dispatches <code>onAdShowed</code>, <code>onAdClicked</code>, <code>onAdDismissed</code>, or <code>onAdError</code> on Main Thread.</td>
+                  <td>Launches edge-to-edge <code>UrlInterstitialActivity</code> and dispatches <code>onAdShowed</code>, <code>onAdClicked</code>, <code>onAdDismissed</code>, or <code>onAdError</code> on Main Thread. No callback fires when Android itself blocks the ad screen.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>UrlInterstitialAd.destroy</code></td>
