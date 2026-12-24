@@ -260,7 +260,10 @@ UrlAdsSdk.updateUrls(
     )
 )
 
-// Short links hide their destination, so set the platform yourself when it is not the default
+// Text copied from an app's share button: the title and link are split for you
+UrlAdItem.fromSharedText("Kaos Polos Hitam https://vt.tokopedia.com/t/ZSxxxx/") // TIKTOK_PRODUCT
+
+// Other short links hide their destination, so set the platform yourself when it is not the default
 UrlAdItem(
     url = "https://tokopedia.link/xxxx",
     title = "Toko Saya",

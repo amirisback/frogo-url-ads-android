@@ -169,7 +169,7 @@ class AffiliateCsvParserTest {
             "https://www.tiktok.com/view/product/1729590987281763136" to AffiliatePlatform.TIKTOK_PRODUCT,
             "https://www.tiktok.com/@pdp/video/1" to AffiliatePlatform.TIKTOK,
             "https://vt.tiktok.com/ZSabc/" to AffiliatePlatform.TIKTOK,
-            "https://vt.tokopedia.com/ZSabc/" to AffiliatePlatform.TIKTOK,
+            "https://vt.tokopedia.com/t/ZSabc-def/" to AffiliatePlatform.TIKTOK_PRODUCT,
             "https://evil-tokopedia.com/tokosaya" to AffiliatePlatform.OTHER,
             "https://tokopedia.com.evil.com/tokosaya" to AffiliatePlatform.OTHER
         )
@@ -213,6 +213,20 @@ class AffiliateCsvParserTest {
         assertEquals("Kunjungi Toko", items[1].ctaText)
         assertEquals("Lihat di TikTok Shop", items[3].ctaText)
         assertEquals("Beli di TikTok Shop", items[5].ctaText)
+    }
+
+    @Test
+    fun keepsVtTokopediaLinkInAffiliateColumnAsAffiliate() {
+        val csv = """
+            Nama Produk,Link Produk,Link Affiliate
+            Produk,https://vt.tokopedia.com/t/ZSabc/,
+            Affiliate,,https://vt.tokopedia.com/t/ZSabc/
+        """.trimIndent()
+
+        assertEquals(
+            listOf(AffiliatePlatform.TIKTOK_PRODUCT, AffiliatePlatform.TIKTOK),
+            AffiliateCsvParser.parse(csv).map { it.affiliate?.platform }
+        )
     }
 
     @Test

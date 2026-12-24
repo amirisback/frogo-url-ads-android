@@ -132,6 +132,25 @@ class UrlAdItem @JvmOverloads constructor(
         @JvmStatic
         fun fromUrl(url: String): UrlAdItem = UrlAdItem(url = url)
 
+        /**
+         * Creates an item from text copied with a marketplace or social app's share button, such as
+         * `Product name https://vt.tokopedia.com/t/...`. The first link becomes [url] and the remaining text
+         * becomes [title]. Returns null when [text] contains no http(s) link.
+         */
+        @JvmStatic
+        fun fromSharedText(text: String): UrlAdItem? {
+            val match = SHARED_URL_REGEX.find(text) ?: return null
+            val url = match.value.trimEnd('.', ',', ';', '!', ')', ']', '"', '\'')
+            val title = text.replaceRange(match.range, " ")
+                .replace(WHITESPACE_REGEX, " ")
+                .trim()
+                .takeIf { it.any(Char::isLetterOrDigit) }
+            return UrlAdItem(url = url, title = title)
+        }
+
+        private val SHARED_URL_REGEX = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
+        private val WHITESPACE_REGEX = Regex("\\s+")
+
         internal fun generateStableId(url: String): String =
             "ad_${url.trim().hashCode().toUInt().toString(16)}"
     }

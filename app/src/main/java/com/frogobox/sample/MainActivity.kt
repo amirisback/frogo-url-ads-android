@@ -1154,13 +1154,14 @@ private fun UrlSourcePoolPanel(
             OutlinedTextField(
                 value = newUrlInput,
                 onValueChange = { newUrlInput = it },
-                label = { Text("Ad URL (https://...)") },
+                label = { Text("Ad URL or shared text") },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
             FilledTonalButton(
                 onClick = {
-                    val candidateUrl = newUrlInput.trim()
+                    val sharedItem = UrlAdItem.fromSharedText(newUrlInput)
+                    val candidateUrl = sharedItem?.url ?: newUrlInput.trim()
                     if (candidateUrl.isNotEmpty()) {
                         val weightVal = metaWeight.toIntOrNull()?.coerceAtLeast(1) ?: 1
                         val detectedPlatform = AffiliatePlatform.detect(candidateUrl)
@@ -1190,7 +1191,7 @@ private fun UrlSourcePoolPanel(
                             ?: if (isAffiliate) candidateUrl else null
                         val item = UrlAdItem(
                             url = candidateUrl,
-                            title = metaTitle.trim().takeIf { it.isNotEmpty() },
+                            title = metaTitle.trim().takeIf { it.isNotEmpty() } ?: sharedItem?.title,
                             ctaText = metaCta.trim().takeIf { it.isNotEmpty() }
                                 ?: if (isAffiliate) detectedPlatform.defaultCtaText else null,
                             clickUrl = effectiveClick,
