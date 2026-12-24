@@ -199,7 +199,61 @@ class UrlSanitizerTest {
 
         assertTrue(UrlSanitizer.isBlockedDownload("https://evil.com/app.apk", null))
         assertTrue(UrlSanitizer.isBlockedDownload("https://evil.com/file", "application/vnd.android.package-archive"))
+        assertTrue(
+            UrlSanitizer.isBlockedDownload(
+                "https://evil.com/file",
+                "application/vnd.android.package-archive; charset=utf-8"
+            )
+        )
         assertFalse(UrlSanitizer.isBlockedDownload("https://example.com/page", "text/html"))
+    }
+
+    @Test
+    fun enforcesDefensiveCopyAndUnmodifiableCollectionsOnPublicModels() {
+        val mutableGallery = mutableListOf("https://cdn.example.com/1.jpg")
+        val metadata = AffiliateMetadata(
+            platform = AffiliatePlatform.SHOPEE,
+            galleryUrls = mutableGallery
+        )
+        mutableGallery.add("https://cdn.example.com/injected.jpg")
+        assertEquals(listOf("https://cdn.example.com/1.jpg"), metadata.galleryUrls)
+
+        var galleryMutationThrew = false
+        try {
+            (metadata.galleryUrls as MutableList<*>).clear()
+        } catch (_: UnsupportedOperationException) {
+            galleryMutationThrew = true
+        }
+        assertTrue("AffiliateMetadata.galleryUrls must be unmodifiable", galleryMutationThrew)
+
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(setOf("example.com"))
+            .blockedDomains(setOf("bad.example.com"))
+            .build()
+
+        var allowedMutationThrew = false
+        try {
+            (config.allowedDomains as MutableSet<*>).clear()
+        } catch (_: UnsupportedOperationException) {
+            allowedMutationThrew = true
+        }
+        assertTrue("UrlAdsConfig.allowedDomains must be unmodifiable", allowedMutationThrew)
+
+        var blockedMutationThrew = false
+        try {
+            (config.blockedDomains as MutableSet<*>).clear()
+        } catch (_: UnsupportedOperationException) {
+            blockedMutationThrew = true
+        }
+        assertTrue("UrlAdsConfig.blockedDomains must be unmodifiable", blockedMutationThrew)
+
+        var allDomainsMutationThrew = false
+        try {
+            (AffiliatePlatform.ALL_DOMAINS as MutableSet<*>).clear()
+        } catch (_: UnsupportedOperationException) {
+            allDomainsMutationThrew = true
+        }
+        assertTrue("AffiliatePlatform.ALL_DOMAINS must be unmodifiable", allDomainsMutationThrew)
     }
 
     @Test

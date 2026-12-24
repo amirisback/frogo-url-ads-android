@@ -7,6 +7,7 @@ import com.frogobox.urlads.internal.security.UrlSanitizer
 import com.frogobox.urlads.internal.security.UrlValidationResult
 import com.frogobox.urlads.model.UrlAdsConfig
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlin.math.max
@@ -61,8 +62,19 @@ internal object SafeImageLoader {
         putCachedBytes(initial.normalizedUrl, downloaded)
     }
 
+    internal fun clearCache() {
+        synchronized(cacheLock) {
+            byteCache.clear()
+            cachedBytesTotal = 0
+        }
+    }
+
     private fun getCachedBytes(key: String): ByteArray? = synchronized(cacheLock) {
         byteCache[key]
+    }
+
+    internal fun clearCacheForTesting() {
+        clearCache()
     }
 
     private fun putCachedBytes(key: String, bytes: ByteArray) {
@@ -129,7 +141,7 @@ internal object SafeImageLoader {
         return null
     }
 
-    private fun readBoundedBytes(stream: java.io.InputStream, maxBytes: Int): ByteArray? {
+    private fun readBoundedBytes(stream: InputStream, maxBytes: Int): ByteArray? {
         val buffer = ByteArray(8 * 1024)
         val output = ByteArrayOutputStream()
         var total = 0
@@ -143,21 +155,26 @@ internal object SafeImageLoader {
         return if (total > 0) output.toByteArray() else null
     }
 
-    private fun decodeSampledBitmap(bytes: ByteArray): Bitmap? {
+    private fun decodeSampledBitmap(bytes: ByteArray): Bitmap? = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            null
+        } else {
+            var sampleSize = 1
+            val largest = max(bounds.outWidth, bounds.outHeight)
+            while (largest / sampleSize > MAX_IMAGE_DIMENSION_PX) {
+                sampleSize *= 2
+            }
 
-        var sampleSize = 1
-        val largest = max(bounds.outWidth, bounds.outHeight)
-        while (largest / sampleSize > MAX_IMAGE_DIMENSION_PX) {
-            sampleSize *= 2
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
         }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
+    } catch (e: OutOfMemoryError) {
+        UrlAdsLogger.w("OutOfMemoryError decoding affiliate bitmap (${bytes.size} bytes)", e)
+        null
     }
 }

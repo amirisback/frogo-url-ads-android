@@ -2,6 +2,7 @@ package com.frogobox.urlads.model
 
 import com.frogobox.urlads.internal.security.UrlSanitizer
 import java.net.URI
+import java.util.Collections
 import java.util.Locale
 
 /**
@@ -178,19 +179,21 @@ enum class AffiliatePlatform(
 
         /** Combined allowlist containing all supported marketplace, Play Store, and social/creator domains. */
         @JvmField
-        val ALL_DOMAINS: Set<String> = LinkedHashSet<String>().apply {
-            addAll(SHOPEE.defaultDomains)
-            addAll(TIKTOK.defaultDomains)
-            addAll(PLAY_STORE.defaultDomains)
-            addAll(YOUTUBE.defaultDomains)
-            addAll(TIKTOK_ACCOUNT.defaultDomains)
-            addAll(INSTAGRAM.defaultDomains)
-            addAll(X.defaultDomains)
-            addAll(LYNK_ID.defaultDomains)
-            addAll(TOKOPEDIA.defaultDomains)
-            addAll(TOKOPEDIA_STORE.defaultDomains)
-            addAll(TIKTOK_PRODUCT.defaultDomains)
-        }
+        val ALL_DOMAINS: Set<String> = Collections.unmodifiableSet(
+            LinkedHashSet<String>().apply {
+                addAll(SHOPEE.defaultDomains)
+                addAll(TIKTOK.defaultDomains)
+                addAll(PLAY_STORE.defaultDomains)
+                addAll(YOUTUBE.defaultDomains)
+                addAll(TIKTOK_ACCOUNT.defaultDomains)
+                addAll(INSTAGRAM.defaultDomains)
+                addAll(X.defaultDomains)
+                addAll(LYNK_ID.defaultDomains)
+                addAll(TOKOPEDIA.defaultDomains)
+                addAll(TOKOPEDIA_STORE.defaultDomains)
+                addAll(TIKTOK_PRODUCT.defaultDomains)
+            }
+        )
 
         /**
          * Detects the platform from [url] using strict dot-boundary host matching.

@@ -52,6 +52,8 @@ object AffiliateCsvParser {
     private val PLATFORM_HEADERS = setOf(
         "platform", "marketplace"
     )
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val IG_TOKEN_REGEX = Regex("\\big\\b")
 
     /**
      * Parses raw CSV text into a list of [UrlAdItem]s.
@@ -158,7 +160,7 @@ object AffiliateCsvParser {
             value.contains("play store") || value.contains("playstore") || value.contains("google play") ->
                 AffiliatePlatform.PLAY_STORE
             value.contains("youtube") || value.contains("youtu.be") -> AffiliatePlatform.YOUTUBE
-            value.contains("instagram") || value.contains("ig") -> AffiliatePlatform.INSTAGRAM
+            value.contains("instagram") || IG_TOKEN_REGEX.containsMatchIn(value) -> AffiliatePlatform.INSTAGRAM
             value == "x" || value.contains("akun x") || value.contains("twitter") -> AffiliatePlatform.X
             value.contains("lynk") -> AffiliatePlatform.LYNK_ID
             else -> null
@@ -168,7 +170,7 @@ object AffiliateCsvParser {
     private fun normalizeHeader(raw: String): String =
         raw.replace('\u00A0', ' ')
             .trim()
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .lowercase(Locale.ROOT)
 
     private fun List<String>.getNormalized(index: Int): String? {
@@ -176,7 +178,7 @@ object AffiliateCsvParser {
         return this[index]
             .replace('\u00A0', ' ')
             .trim()
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .takeIf { it.isNotEmpty() }
     }
 
@@ -233,7 +235,7 @@ object AffiliateCsvParser {
                 }
             } else {
                 when (ch) {
-                    '"' -> inQuotes = true
+                    '"' -> if (field.isEmpty()) inQuotes = true else field.append('"')
                     ',' -> {
                         currentRow.add(field.toString())
                         field.setLength(0)

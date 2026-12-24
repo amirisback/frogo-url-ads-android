@@ -249,4 +249,31 @@ class AffiliateCsvParserTest {
         assertEquals("$9.99", AffiliateCardView.formatPrice("$9.99"))
         assertNull(AffiliateCardView.formatPrice("  "))
     }
+
+    @Test
+    fun doesNotMisclassifyWordsContainingIgAsInstagramAndParsesUnquotedQuotes() {
+        val csv = """
+            ID Produk,Nama Produk,Platform,Link Produk
+            p1,Monitor 27" IPS Gaming,Digital Store,https://partner.example.com/monitor
+            p2,Speaker 12" Subwoofer,Big Sale,https://partner.example.com/speaker
+            p3,Headset Original Pro,Original,https://partner.example.com/headset
+            p4,Creator Post,IG,https://partner.example.com/ig-post
+            p5,Creator Reel,Akun IG,https://partner.example.com/ig-reel
+        """.trimIndent()
+
+        val items = AffiliateCsvParser.parse(csv)
+        assertEquals(5, items.size)
+
+        assertEquals("Monitor 27\" IPS Gaming", items[0].title)
+        assertEquals(AffiliatePlatform.OTHER, items[0].affiliate?.platform)
+
+        assertEquals("Speaker 12\" Subwoofer", items[1].title)
+        assertEquals(AffiliatePlatform.OTHER, items[1].affiliate?.platform)
+
+        assertEquals("Headset Original Pro", items[2].title)
+        assertEquals(AffiliatePlatform.OTHER, items[2].affiliate?.platform)
+
+        assertEquals(AffiliatePlatform.INSTAGRAM, items[3].affiliate?.platform)
+        assertEquals(AffiliatePlatform.INSTAGRAM, items[4].affiliate?.platform)
+    }
 }

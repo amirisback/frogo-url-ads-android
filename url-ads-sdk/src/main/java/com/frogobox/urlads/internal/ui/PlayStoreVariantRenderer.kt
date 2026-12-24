@@ -13,10 +13,13 @@ import androidx.core.content.ContextCompat
 import com.frogobox.urlads.R
 
 /**
- * Renders the top 3 curated full-screen UI variations for Google Play Store interstitial ads:
+ * Renders 5 curated full-screen UI variations for Google Play Store interstitial ads
+ * (3 editorial + 2 playable):
  * 1. [PlayStoreCardVariant.AMBIENT_CENTER_ICON]
  * 2. [PlayStoreCardVariant.PLAY_STORE_LISTING]
  * 3. [PlayStoreCardVariant.EMERALD_ACCENT_CARD]
+ * 4. [PlayStoreCardVariant.PLAYABLE_TAP_RHYTHM]
+ * 5. [PlayStoreCardVariant.PLAYABLE_TRY_SLIDER]
  */
 internal object PlayStoreVariantRenderer {
 
@@ -113,11 +116,11 @@ internal object PlayStoreVariantRenderer {
                     placeholderView = placeholder,
                     iconRevealView = iconShowcase,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(iconCard, dp(if (compact) 92f else 136f))
+                        AffiliateUiPrimitives.resizeSquare(iconCard, dp(if (compact) 92f else 136f))
                         val bottomPad = bottom + dp(if (compact) 140f else 210f)
                         iconShowcase.setPadding(left, top + dp(if (compact) 36f else 56f), right, bottomPad)
                         placeholder.setPadding(left + dp(24f), top + dp(if (compact) 36f else 56f), right + dp(24f), bottomPad)
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 400f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 400f))
                         overlay.setPadding(left + dp(20f), dp(24f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -227,7 +230,7 @@ internal object PlayStoreVariantRenderer {
                     placeholderView = placeholder,
                     iconRevealView = iconCard,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(iconCard, dp(if (compact) 58f else 76f))
+                        AffiliateUiPrimitives.resizeSquare(iconCard, dp(if (compact) 58f else 76f))
                         placeholder.setPadding(left + dp(24f), top + dp(48f), right + dp(24f), bottom + dp(240f))
                         wrapper.setPadding(left + dp(16f), 0, right + dp(16f), bottom + dp(if (compact) 14f else 22f))
                     }
@@ -337,7 +340,7 @@ internal object PlayStoreVariantRenderer {
                     placeholderView = placeholder,
                     iconRevealView = iconCard,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(iconCard, dp(if (compact) 60f else 80f))
+                        AffiliateUiPrimitives.resizeSquare(iconCard, dp(if (compact) 60f else 80f))
                         placeholder.setPadding(left + dp(24f), top + dp(48f), right + dp(24f), bottom + dp(250f))
                         wrapper.setPadding(left + dp(16f), 0, right + dp(16f), bottom + dp(if (compact) 14f else 22f))
                     }
@@ -457,7 +460,7 @@ internal object PlayStoreVariantRenderer {
                     isPlayable = true,
                     onRelease = { rhythmBoard.release() },
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(iconCard, dp(if (compact) 48f else 64f))
+                        AffiliateUiPrimitives.resizeSquare(iconCard, dp(if (compact) 48f else 64f))
                         stage.setPadding(
                             left + dp(20f),
                             top + dp(if (compact) 48f else 72f),
@@ -465,7 +468,7 @@ internal object PlayStoreVariantRenderer {
                             bottom + dp(if (compact) 140f else 220f)
                         )
                         placeholder.setPadding(left + dp(24f), top + dp(48f), right + dp(24f), bottom + dp(220f))
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
                         overlay.setPadding(left + dp(20f), dp(18f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -582,7 +585,7 @@ internal object PlayStoreVariantRenderer {
                     },
                     onRelease = { swipeDeck.release() },
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(iconCard, dp(if (compact) 48f else 64f))
+                        AffiliateUiPrimitives.resizeSquare(iconCard, dp(if (compact) 48f else 64f))
                         swipeDeck.layoutParams = (swipeDeck.layoutParams as? LinearLayout.LayoutParams)?.apply {
                             width = dp(if (compact) 160f else 240f)
                             height = dp(if (compact) 180f else 340f)
@@ -594,7 +597,7 @@ internal object PlayStoreVariantRenderer {
                             bottom + dp(if (compact) 130f else 210f)
                         )
                         placeholder.setPadding(left + dp(24f), top + dp(48f), right + dp(24f), bottom + dp(210f))
-                        setScrimHeight(scrim, bottom + dp(if (compact) 240f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 240f else 420f))
                         overlay.setPadding(left + dp(20f), dp(16f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -657,17 +660,4 @@ internal object PlayStoreVariantRenderer {
         minHeightDp = minHeightDp,
         onClick = { data.onCtaClicked(data.destinationUrl) }
     )
-
-    private fun resizeSquare(view: View, sizePx: Int) {
-        view.layoutParams = view.layoutParams?.apply {
-            width = sizePx
-            height = sizePx
-        }
-    }
-
-    private fun setScrimHeight(scrim: View, heightPx: Int) {
-        scrim.layoutParams = (scrim.layoutParams as? FrameLayout.LayoutParams)?.apply {
-            height = heightPx
-        }
-    }
 }
