@@ -199,8 +199,9 @@ enum class AffiliatePlatform(
          * Detects the platform from [url] using strict dot-boundary host matching.
          * Lookalike domains such as `evil-shopee.co.id`, `evil-youtube.com`, or `not-lynk.id` return [OTHER].
          *
-         * Short links (`vt.tiktok.com`, `vt.tokopedia.com`, `tokopedia.link`) hide their destination, so they
-         * resolve to [TIKTOK] or [TOKOPEDIA]. Set [AffiliateMetadata.platform] explicitly when a short link
+         * `vt.tokopedia.com` links are TikTok Shop product share links and resolve to [TIKTOK_PRODUCT].
+         * Other short links (`vt.tiktok.com`, `tokopedia.link`) hide their destination, so they resolve to
+         * [TIKTOK] or [TOKOPEDIA]. Set [AffiliateMetadata.platform] explicitly when a short link
          * points to a store, a profile, or a non-affiliate TikTok product.
          */
         @JvmStatic
@@ -313,8 +314,12 @@ enum class AffiliatePlatform(
             return segments.size == 1 && segments[0].startsWith("@") && segments[0].length > 1
         }
 
-        /** Matches `/view/product/{id}` and `/pdp/{slug}/{id}` paths, with or without a leading region segment. */
+        /**
+         * Matches `vt.tokopedia.com` share links, plus `/view/product/{id}` and `/pdp/{slug}/{id}` paths with or
+         * without a leading region segment.
+         */
         private fun isTikTokProductUrl(url: String, host: String): Boolean {
+            if (UrlSanitizer.matchesDomain(host, "vt.tokopedia.com")) return true
             if (!UrlSanitizer.matchesDomain(host, "tiktok.com") &&
                 !UrlSanitizer.matchesDomain(host, "shop-id.tokopedia.com")
             ) {

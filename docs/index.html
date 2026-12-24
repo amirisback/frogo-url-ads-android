@@ -1238,7 +1238,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>UrlAdItem</code></td>
                   <td class="mono-cell"><code>url, id, title, ctaText, clickUrl, durationSeconds, weight, contentType, clickBehavior, affiliate</code></td>
-                  <td>Immutable with <code>@JvmOverloads</code>, <code>UrlAdItem.Builder</code>, and <code>UrlAdItem.fromUrl(url)</code>. <code>durationSeconds</code> clamps to <code>0..5</code>; <code>weight</code> clamps to <code>&gt;= 1</code>.</td>
+                  <td>Immutable with <code>@JvmOverloads</code>, <code>UrlAdItem.Builder</code>, and <code>UrlAdItem.fromUrl(url)</code>. <code>UrlAdItem.fromSharedText(text)</code> splits copied share text into title and link. <code>durationSeconds</code> clamps to <code>0..5</code>; <code>weight</code> clamps to <code>&gt;= 1</code>.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>AffiliateMetadata</code></td>
@@ -1331,7 +1331,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>TIKTOK_PRODUCT</code></td>
                   <td><code>TIKTOK SHOP</code> • "Lihat di TikTok Shop"</td>
-                  <td><code>tiktok.com</code>, <code>shop-id.tokopedia.com</code>, <code>vt.tokopedia.com</code>, <code>ibyteimg.com</code> (<code>/pdp/…</code> and <code>/view/product/…</code> URLs)</td>
+                  <td><code>tiktok.com</code>, <code>shop-id.tokopedia.com</code>, <code>vt.tokopedia.com</code>, <code>ibyteimg.com</code> (<code>/pdp/…</code> and <code>/view/product/…</code> URLs, and all <code>vt.tokopedia.com</code> share links)</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>OTHER</code></td>
