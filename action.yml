@@ -1,16 +1,38 @@
-name: 'Frogo-Kick-Start-Library'
-description: 'SDK for anything your problem to make easier developing android apps'
-author: 'Frogobox'
+name: 'Frogo URL Ads Android'
+description: 'Zero-tracking Android Interstitial Ads SDK for URLs, images, native affiliate cards, and TikTok videos.'
+author: 'Frogobox Media'
 branding:
-  icon: archive
+  icon: shield
   color: green
 inputs:
-  myInput:
-    description: 'Input to use'
+  java-version:
+    description: 'Temurin JDK version to configure for Gradle builds'
     required: false
-    default: 'world'
+    default: '21'
+  gradle-tasks:
+    description: 'Space-separated Gradle tasks to run'
+    required: false
+    default: ':url-ads-sdk:testDebugUnitTest :url-ads-sdk:testReleaseUnitTest :url-ads-sdk:lint :url-ads-sdk:assembleRelease :url-ads-sdk:publishToMavenLocal :app:assembleDebug :app:assembleRelease'
 runs:
-  using: 'docker'
-  image: 'Dockerfile'
-  args:
-    - ${{ inputs.myInput }}
+  using: 'composite'
+  steps:
+    - name: Set Up JDK
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: ${{ inputs.java-version }}
+        cache: 'gradle'
+
+    - name: Change wrapper permissions
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: chmod +x ./gradlew
+
+    - name: Verify SDK Tests, Lint, AAR & Sample App Build
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        GRADLE_TASKS: ${{ inputs.gradle-tasks }}
+      run: |
+        read -r -a tasks <<< "$GRADLE_TASKS"
+        ./gradlew "${tasks[@]}"
