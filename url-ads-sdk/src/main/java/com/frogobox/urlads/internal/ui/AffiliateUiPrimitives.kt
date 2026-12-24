@@ -63,6 +63,8 @@ internal data class RenderedVariantHandles(
     val galleryImageViews: List<ImageView> = emptyList(),
     val isPlayable: Boolean = false,
     val onScreenshotsReady: ((List<Bitmap>) -> Unit)? = null,
+    val onHostResume: (() -> Unit)? = null,
+    val onHostPause: (() -> Unit)? = null,
     val onRelease: (() -> Unit)? = null,
     val applyInsets: (topPx: Int, bottomPx: Int, leftPx: Int, rightPx: Int, landscapeCompact: Boolean) -> Unit
 )

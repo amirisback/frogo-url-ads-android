@@ -66,7 +66,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   - **Shopee, Tokopedia & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
   - **Google Play Store (5):** 3 editorial layouts (`AMBIENT_CENTER_ICON`, `PLAY_STORE_LISTING`, `EMERALD_ACCENT_CARD`) + 2 playable mini-games (`PLAYABLE_TAP_RHYTHM`, `PLAYABLE_TRY_SLIDER`).
   - **Social, Creator & Tokopedia Store (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
-- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`.
+- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`. Tokopedia and TikTok pages are never read: supply `imageUrl` / `videoUrl`, or use a TikTok video link to play it in TikTok's official player.
 - **Zero-Dependency RFC-4180 CSV Import (`AffiliateCsvParser`):** Parses Shopee & TikTok Affiliate CSV exports directly into `UrlAdItem` entries while stripping private `Komisi` / `Commission` columns automatically.
 - **Web Page, Direct Image & Video Fallback:** Renders landing pages in a hardened `WebView`, frames `image/*` URLs on a `#0B0D12` dark stage without Glide/Coil, and handles `AdContentType.VIDEO` via WebView fallback in v1.0.0.
 - **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
@@ -271,6 +271,26 @@ UrlAdItem(
 )
 ```
 
+#### Photos and videos
+
+The SDK does not read Tokopedia or TikTok pages, because their terms prohibit automated access. Supply media you have permission to use:
+
+```kotlin
+UrlAdItem(
+    url = "https://vt.tokopedia.com/t/ZSxxxx/",
+    title = "Kaos Polos Hitam",
+    affiliate = AffiliateMetadata(
+        platform = AffiliatePlatform.TIKTOK_PRODUCT,
+        imageUrl = "https://cdn.example.com/kaos.jpg",
+        videoUrl = "https://www.tiktok.com/@tokosaya/video/1234567890123456789" // or a direct .mp4 file
+    )
+)
+```
+
+- A full `tiktok.com/@user/video/{id}` link, in `videoUrl` or as the ad `url`, plays muted in TikTok's official [Embed Player](https://developers.tiktok.com/doc/embed-player/).
+- Short links such as `vt.tiktok.com` do not contain the video ID. Open the link in a browser and copy the full address.
+- When you set `allowedDomains`, include the domains of your media, and `tiktok.com` for TikTok videos.
+
 In CSV imports, the `Platform` column accepts `Tokopedia`, `Toko Tokopedia`, `Akun TikTok`, `Produk TikTok`, and `TikTok`.
 
 </details>
@@ -355,7 +375,7 @@ Run `:app` on a physical device or emulator to test all **9 built-in QA presets*
 2. **`Play Store`** — Tests Google Play Store promo cards with live OpenGraph icon, description & screenshot prefetching.
 3. **`Social & Creator (6)`** — Cycles YouTube video/channel, TikTok account, Instagram, X, and Lynk.id cards.
 4. **`Affiliate Mix`** — Combines Shopee, TikTok Shop, and Google Play Store native cards in one pool.
-5. **`Tokopedia & TikTok (5)`** — One card per link type: Tokopedia product, Tokopedia store, TikTok profile, TikTok product, and TikTok affiliate.
+5. **`Tokopedia & TikTok (6)`** — One card per link type: Tokopedia product, Tokopedia store, TikTok profile, TikTok product, TikTok affiliate, and TikTok video.
 6. **`Web Valid (3)`** — Tests hardened `WebView` interstitial rendering across 3 HTTPS pages.
 7. **`Hybrid Image`** — Tests direct `AdContentType.IMAGE` dark-stage creative + web companion.
 8. **`Fallback 404`** — Verifies automatic HTTP preflight failover from a 404 URL to a healthy fallback page.

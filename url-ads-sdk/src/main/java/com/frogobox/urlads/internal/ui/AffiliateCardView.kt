@@ -33,7 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * Randomly selects among 5 distinct Shopee/marketplace UI variations ([ShopeeCardVariant]),
  * 5 distinct Google Play Store UI variations ([PlayStoreCardVariant]), or 5 distinct
- * Social/Creator UI variations ([SocialCardVariant]) on each impression.
+ * Social/Creator UI variations ([SocialCardVariant]) on each impression. Ads with a TikTok video
+ * use [TikTokVideoCardRenderer] instead.
  */
 internal class AffiliateCardView(context: Context) : FrameLayout(context) {
 
@@ -109,7 +110,8 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
         val palette = AffiliateUiPrimitives.resolvePalette(context, platform)
         val destinationUrl = adItem.clickUrl ?: resolvedUrl
         val isPlayStore = platform == AffiliatePlatform.PLAY_STORE
-        val isSocialOrCreator = platform.isSocialOrCreator
+        val tikTokVideoId = TikTokEmbedPlayer.resolveVideoId(affiliate, resolvedUrl, config)
+        val isSocialOrCreator = platform.isSocialOrCreator && tikTokVideoId == null
         val isYouTubeVideo = platform == AffiliatePlatform.YOUTUBE &&
             AffiliatePlatform.extractYouTubeVideoId(resolvedUrl) != null
 
@@ -120,12 +122,12 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
 
         contentLayer.setOnClickListener { onCtaClicked(destinationUrl) }
 
-        val defaultPlatformCta = if (platform == AffiliatePlatform.YOUTUBE &&
-            AffiliatePlatform.isYouTubeChannelUrl(resolvedUrl)
-        ) {
-            context.getString(R.string.urlads_social_youtube_channel_cta)
-        } else {
-            platform.defaultCtaText
+        val opensTikTokVideo = AffiliatePlatform.extractTikTokVideoId(destinationUrl) != null
+        val defaultPlatformCta = when {
+            platform == AffiliatePlatform.YOUTUBE && AffiliatePlatform.isYouTubeChannelUrl(resolvedUrl) ->
+                context.getString(R.string.urlads_social_youtube_channel_cta)
+            opensTikTokVideo -> context.getString(R.string.urlads_tiktok_video_cta)
+            else -> platform.defaultCtaText
         }
         val rawCta = adItem.ctaText?.takeIf { it.isNotBlank() } ?: defaultPlatformCta
         val bindData = AffiliateBindData(
@@ -133,7 +135,8 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
             platform = platform,
             palette = palette,
             destinationUrl = destinationUrl,
-            initialTitle = adItem.title?.takeIf { it.isNotBlank() },
+            initialTitle = adItem.title?.takeIf { it.isNotBlank() }
+                ?: if (opensTikTokVideo) AffiliatePlatform.extractHandle(destinationUrl) else null,
             formattedPrice = formatPrice(affiliate?.price),
             soldText = affiliate?.soldCount?.takeIf { it.isNotBlank() && it != "0" },
             shopText = affiliate?.shopName?.takeIf { it.isNotBlank() },
@@ -142,6 +145,8 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
         )
 
         val handles = when {
+            tikTokVideoId != null ->
+                TikTokVideoCardRenderer.render(context, contentLayer, bindData, tikTokVideoId, config)
             isPlayStore -> {
                 val variant = AffiliateVariantRandomizer.nextPlayStoreVariant()
                 UrlAdsLogger.d("Rendering Play Store ad variant: $variant")
@@ -519,6 +524,14 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
         boundInsetsRight = rightPx
         boundLandscapeCompact = landscapeCompact
         activeHandles?.applyInsets?.invoke(topPx, bottomPx, leftPx, rightPx, landscapeCompact)
+    }
+
+    fun onHostResume() {
+        activeHandles?.onHostResume?.invoke()
+    }
+
+    fun onHostPause() {
+        activeHandles?.onHostPause?.invoke()
     }
 
     fun release() {

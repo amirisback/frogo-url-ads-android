@@ -408,6 +408,12 @@ internal fun presetTokopediaTikTok(): List<UrlAdItem> = listOf(
             soldCount = "2RB+",
             shopName = "TikTok Shop Demo"
         )
+    ),
+    UrlAdItem(
+        id = "tiktok_video_sample",
+        url = "https://www.tiktok.com/@scout2015/video/6718335390845095173",
+        title = "Contoh Video TikTok (ganti dengan link video Anda)",
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER
     )
 )
 
@@ -1098,9 +1104,9 @@ private fun UrlSourcePoolPanel(
                 label = { Text("Affiliate Mix") }
             )
             FilterChip(
-                selected = selectedPreset == "Tokopedia & TikTok (5)",
+                selected = selectedPreset == "Tokopedia & TikTok (6)",
                 onClick = {
-                    selectedPreset = "Tokopedia & TikTok (5)"
+                    selectedPreset = "Tokopedia & TikTok (6)"
                     val items = presetTokopediaTikTok()
                     onSelectPreset(
                         items,
@@ -1108,7 +1114,7 @@ private fun UrlSourcePoolPanel(
                         "Preset: Tokopedia & TikTok (${items.size})"
                     )
                 },
-                label = { Text("Tokopedia & TikTok (5)") }
+                label = { Text("Tokopedia & TikTok (6)") }
             )
             FilterChip(
                 selected = selectedPreset == "Web Valid (3)",
@@ -1308,7 +1314,7 @@ private fun UrlSourcePoolPanel(
                 OutlinedTextField(
                     value = metaVideoUrl,
                     onValueChange = { metaVideoUrl = it },
-                    label = { Text("Product Video URL .mp4 (optional)") },
+                    label = { Text("Video URL: .mp4 or tiktok.com/@user/video/… (optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

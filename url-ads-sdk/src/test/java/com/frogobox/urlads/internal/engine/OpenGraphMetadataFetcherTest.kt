@@ -317,4 +317,18 @@ class OpenGraphMetadataFetcherTest {
             OpenGraphMetadataFetcher.clearCacheForTesting()
         }
     }
+
+    @Test
+    fun neverFetchesTokopediaOrTikTokPages() {
+        listOf(
+            "https://www.tokopedia.com/toko/kaos",
+            "https://vt.tokopedia.com/t/ZSabc/",
+            "https://tokopedia.link/abc",
+            "https://vt.tiktok.com/ZSabc/",
+            "https://www.tiktok.com/@user"
+        ).forEach { url -> assertTrue(url, OpenGraphMetadataFetcher.isFetchProhibited(url)) }
+
+        listOf("https://not-tiktok.com/a", "https://tokopedia.com.evil.example/a", "https://shopee.co.id/a")
+            .forEach { url -> assertFalse(url, OpenGraphMetadataFetcher.isFetchProhibited(url)) }
+    }
 }

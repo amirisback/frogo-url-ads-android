@@ -175,6 +175,7 @@ enum class AffiliatePlatform(
         )
         /** Second path segments that are tabs of a store page rather than product names. */
         private val TOKOPEDIA_STORE_TABS = setOf("product", "review", "etalase", "info", "feed")
+        private val TIKTOK_VIDEO_ID_REGEX = Regex("^[0-9]{8,24}$")
         private val YOUTUBE_VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
 
         /** Combined allowlist containing all supported marketplace, Play Store, and social/creator domains. */
@@ -290,6 +291,18 @@ enum class AffiliatePlatform(
                 else -> null
             }
             return candidate?.takeIf { YOUTUBE_VIDEO_ID_REGEX.matches(it) }
+        }
+
+        /**
+         * Extracts the video ID from full `tiktok.com/@user/video/{id}` URLs. Short links such as
+         * `vt.tiktok.com` do not contain the ID and return null.
+         */
+        internal fun extractTikTokVideoId(url: String?): String? {
+            val host = url?.let { UrlSanitizer.extractHost(it) } ?: return null
+            if (!UrlSanitizer.matchesDomain(host, "tiktok.com")) return null
+            val segments = extractPathSegments(url)
+            if (segments.size < 3 || !segments[0].startsWith("@") || segments[1] != "video") return null
+            return segments[2].takeIf { TIKTOK_VIDEO_ID_REGEX.matches(it) }
         }
 
         /**
