@@ -182,6 +182,35 @@ class UrlInterstitialAdTest {
         assertEquals(UrlAdErrorCode.AD_NOT_READY, showError.get()?.code)
     }
 
+    @Test
+    fun loadDuringRunningLoadDeliversSameResultToBothCallbacks() {
+        val probeStarted = CountDownLatch(1)
+        val releaseProbe = CountDownLatch(1)
+        val probeCount = AtomicInteger(0)
+        initializeWithStubProber(
+            UrlPreflightProber { url, _ ->
+                probeCount.incrementAndGet()
+                probeStarted.countDown()
+                releaseProbe.await(5, TimeUnit.SECONDS)
+                ProbeResult.Success(resolvedUrl = url, statusCode = 200, contentType = "text/html")
+            }
+        )
+
+        val ad = UrlInterstitialAd(testContext)
+        val loaded = CountDownLatch(2)
+        val callback = object : UrlInterstitialLoadCallback {
+            override fun onAdLoaded(adItem: UrlAdItem) = loaded.countDown()
+            override fun onAdFailedToLoad(error: UrlAdError) = Unit
+        }
+        ad.load(callback)
+        assertTrue(probeStarted.await(5, TimeUnit.SECONDS))
+        ad.load(callback)
+        releaseProbe.countDown()
+
+        assertTrue("Both load() callers must be notified", loaded.await(5, TimeUnit.SECONDS))
+        assertEquals("The second call must join the first load", 1, probeCount.get())
+    }
+
     private fun initializeWithStubProber(prober: UrlPreflightProber) {
         UrlAdsSdk.initialize(
             testContext,

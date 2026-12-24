@@ -2,7 +2,9 @@ package com.frogobox.urlads.internal.lifecycle
 
 import android.content.Context
 import com.frogobox.urlads.internal.engine.AdRotationEngine
+import com.frogobox.urlads.internal.engine.DnsHostResolver
 import com.frogobox.urlads.internal.engine.FrequencyCapManager
+import com.frogobox.urlads.internal.engine.HostResolver
 import com.frogobox.urlads.internal.engine.HttpPreflightProber
 import com.frogobox.urlads.internal.engine.OpenGraphMetadataFetcher
 import com.frogobox.urlads.internal.engine.SystemElapsedClock
@@ -38,6 +40,9 @@ internal object UrlAdsRuntime {
 
     @Volatile
     var preflightProber: UrlPreflightProber = HttpPreflightProber(SystemElapsedClock)
+
+    @Volatile
+    var hostResolver: HostResolver = DnsHostResolver
 
     val backgroundExecutor: ExecutorService = Executors.newFixedThreadPool(
         2,
@@ -101,6 +106,7 @@ internal object UrlAdsRuntime {
             OpenGraphMetadataFetcher.clearCache()
             SafeImageLoader.clearCache()
             preflightProber = HttpPreflightProber(SystemElapsedClock)
+            hostResolver = DnsHostResolver
             UrlAdsLogger.enabled = false
         }
     }
