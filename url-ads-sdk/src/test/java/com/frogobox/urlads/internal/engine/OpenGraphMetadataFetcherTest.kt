@@ -175,68 +175,6 @@ class OpenGraphMetadataFetcherTest {
     }
 
     @Test
-    fun cleansYouTubeTitleSuffixAndProvidesDeterministicVideoThumbnailFallback() {
-        val html = """
-            <html><head>
-              <meta property="og:title" content="Belajar Jetpack Compose - YouTube">
-            </head></html>
-        """.trimIndent()
-        val config = UrlAdsConfig.Builder()
-            .allowedDomains(com.frogobox.urlads.model.AffiliatePlatform.ALL_DOMAINS)
-            .build()
-
-        val meta = OpenGraphMetadataFetcher.parseHeadHtml(
-            html = html,
-            baseUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            config = config
-        )
-
-        assertEquals("Belajar Jetpack Compose", meta.title)
-        assertEquals("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", meta.imageUrl)
-    }
-
-    @Test
-    fun parsesYouTubeChannelPostHeadMetaAndOfficialRssVideoThumbnails() {
-        val html = """
-            <html><head><title>YouTube</title></head><body>
-              <link rel="canonical" href="https://www.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw">
-              <meta property="og:title" content="Google for Developers">
-              <meta property="og:image" content="https://yt3.googleusercontent.com/avatar123=s900-c-k-c0x00ffffff-no-rj">
-              <meta property="og:description" content="Official channel for developers">
-            </body></html>
-        """.trimIndent()
-        val config = UrlAdsConfig.Builder()
-            .allowedDomains(com.frogobox.urlads.model.AffiliatePlatform.ALL_DOMAINS)
-            .build()
-
-        val meta = OpenGraphMetadataFetcher.parseHeadHtml(
-            html = html,
-            baseUrl = "https://www.youtube.com/@GoogleDevelopers",
-            config = config
-        )
-        assertEquals("Google for Developers", meta.title)
-        assertEquals("https://yt3.googleusercontent.com/avatar123=s900-c-k-c0x00ffffff-no-rj", meta.avatarUrl)
-        assertEquals("UC_x5XG1OV2P6uZZ5FSM9Ttw", OpenGraphMetadataFetcher.extractYouTubeChannelId(html))
-
-        val rss = """
-            <feed>
-              <entry><yt:videoId>tEteIRs6ma8</yt:videoId></entry>
-              <entry><yt:videoId>OPCnNlEWd3o</yt:videoId></entry>
-              <entry><yt:videoId>wNLnak_6GvQ</yt:videoId></entry>
-            </feed>
-        """.trimIndent()
-        val thumbs = OpenGraphMetadataFetcher.parseYouTubeRssVideoThumbnails(rss, config)
-        assertEquals(
-            listOf(
-                "https://i.ytimg.com/vi/tEteIRs6ma8/hqdefault.jpg",
-                "https://i.ytimg.com/vi/OPCnNlEWd3o/hqdefault.jpg",
-                "https://i.ytimg.com/vi/wNLnak_6GvQ/hqdefault.jpg"
-            ),
-            thumbs
-        )
-    }
-
-    @Test
     fun rejectsLookalikePlayStoreAndScreenshotHosts() {
         val html = """
             <!doctype html>
@@ -319,8 +257,11 @@ class OpenGraphMetadataFetcherTest {
     }
 
     @Test
-    fun neverFetchesTokopediaOrTikTokPages() {
+    fun neverFetchesYouTubeTokopediaOrTikTokPages() {
         listOf(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://m.youtube.com/@GoogleDevelopers",
+            "https://youtu.be/dQw4w9WgXcQ",
             "https://www.tokopedia.com/toko/kaos",
             "https://vt.tokopedia.com/t/ZSabc/",
             "https://tokopedia.link/abc",
@@ -328,7 +269,7 @@ class OpenGraphMetadataFetcherTest {
             "https://www.tiktok.com/@user"
         ).forEach { url -> assertTrue(url, OpenGraphMetadataFetcher.isFetchProhibited(url)) }
 
-        listOf("https://not-tiktok.com/a", "https://tokopedia.com.evil.example/a", "https://shopee.co.id/a")
+        listOf("https://not-youtube.com/a", "https://not-tiktok.com/a", "https://tokopedia.com.evil.example/a", "https://shopee.co.id/a")
             .forEach { url -> assertFalse(url, OpenGraphMetadataFetcher.isFetchProhibited(url)) }
     }
 }

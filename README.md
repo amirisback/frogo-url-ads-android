@@ -66,7 +66,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   - **Shopee, Tokopedia & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
   - **Google Play Store (5):** 3 editorial layouts (`AMBIENT_CENTER_ICON`, `PLAY_STORE_LISTING`, `EMERALD_ACCENT_CARD`) + 2 playable mini-games (`PLAYABLE_TAP_RHYTHM`, `PLAYABLE_TRY_SLIDER`).
   - **Social, Creator & Tokopedia Store (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
-- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`. Tokopedia and TikTok pages are never read: supply `imageUrl` / `videoUrl`, or use a TikTok video link to play it in TikTok's official player.
+- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`. YouTube, Tokopedia and TikTok pages are never read: supply `title`, `imageUrl` / `videoUrl`, or use a TikTok video link to play it in TikTok's official player.
 - **Zero-Dependency RFC-4180 CSV Import (`AffiliateCsvParser`):** Parses Shopee & TikTok Affiliate CSV exports directly into `UrlAdItem` entries while stripping private `Komisi` / `Commission` columns automatically.
 - **Web Page, Direct Image & Video Fallback:** Renders landing pages in a hardened `WebView`, frames `image/*` URLs on a `#0B0D12` dark stage without Glide/Coil, and handles `AdContentType.VIDEO` via WebView fallback in v1.0.0.
 - **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
@@ -273,7 +273,7 @@ UrlAdItem(
 
 #### Photos and videos
 
-The SDK does not read Tokopedia or TikTok pages, because their terms prohibit automated access. Supply media you have permission to use:
+The SDK does not read YouTube, Tokopedia or TikTok pages, because their terms prohibit automated access. Set `title` and supply media you have permission to use:
 
 ```kotlin
 UrlAdItem(
@@ -329,7 +329,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | `rotationStrategy` | `SEQUENTIAL` | `SEQUENTIAL`, `RANDOM` (non-repeating when size > 1), `WEIGHTED` (`weight >= 1`). |
 | `defaultCloseDelaySeconds` | `3` | Clamped to **`0..5`s** per Better Ads Standards. Error screens unlock at `0s`. |
 | `loadTimeoutMillis` | `10_000L` | Clamped to `3_000L..30_000L` ms. |
-| `maxFallbackAttempts` | `2` | Clamped to `0..5`. Never retries an already-failed item in the same load cycle. |
+| `maxFallbackAttempts` | `2` | Clamped to `0..5`. Also applies to affiliate cards whose host cannot be resolved (for example, offline). Never retries an already-failed item in the same load cycle. |
 | `cooldownSeconds` | `0` | Coerced `>= 0`. Enforced via monotonic clock (`SystemClock.elapsedRealtime()`). |
 | `maxImpressionsPerSession` | `null` | Max impressions per app process session (`null` or `<= 0` = unlimited). |
 | `clickBehavior` | `EXTERNAL_BROWSER` | `EXTERNAL_BROWSER`, `IN_APP_WEBVIEW`, or `CALLBACK_ONLY`. |
@@ -351,7 +351,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | **Google Play Ads Policy** | Show only at natural pauses (level complete, task finish), set `cooldownSeconds >= 60` + `maxImpressionsPerSession`, keep `0–5s` close delay. | Trigger interstitials on cold launch, intercept Back/Exit presses, or ambush active navigation taps. |
 | **Fallback Resilience** | Provide multiple ranked URLs (`maxFallbackAttempts = 2..3`) and continue user flow seamlessly on load/show errors. | Block screen navigation waiting on network probes or retry `load()` in a tight error loop. |
 
-> **Google Play Families Policy Notice:** `frogo-url-ads-android` is **not** a Google Play Families Self-Certified Ad SDK. Apps targeting children or families must only serve first-party, child-safe house URLs with zero behavioral trackers. Full guide: **[Best Practices & Play Policy](https://amirisback.github.io/frogo-url-ads-android/#best-practices)**.
+> **Google Play Families Policy Notice:** `frogo-url-ads-android` is **not** a Google Play Families Self-Certified Ad SDK. Do not use it to show ads to children, even for your own products: Google Play requires certified ad SDKs for that audience. Full guide: **[Best Practices & Play Policy](https://amirisback.github.io/frogo-url-ads-android/#best-practices)**.
 
 ---
 
@@ -359,11 +359,11 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 
 | Play Console Question | Core SDK (`com.github.amirisback:frogo-url-ads-android`) | Host Developer Responsibility |
 |---|---|---|
-| **Data collected by SDK** | **None** | Audit destination landing pages supplied by your app |
-| **Data shared with third parties** | **None** | Declare any trackers/analytics hosted on sponsor URLs |
+| **Data sent to Frogobox** | **None** (no telemetry endpoints) | None |
+| **Data sent to other servers** | The device contacts your ad URLs, image/video hosts, promoted Play Store/marketplace/social pages (not YouTube, Tokopedia or TikTok pages), and TikTok's player for TikTok videos. Each receives the IP address and browser details, as with any web request | Declare data collected by pages you control and by third parties your ads load; do not copy "None" without checking |
 | **Advertising ID (`AD_ID`)** | **Not requested / Not accessed** | Declare `"No"` unless another SDK in your app uses `AD_ID` |
 | **Permissions merged from AAR** | Only `android.permission.INTERNET` | No extra runtime permissions merged |
-| **Third-party cookies & tracking** | Disabled (`setAcceptThirdPartyCookies = false`) | Ensure Families-targeted apps serve only child-safe house URLs |
+| **Cookies in WebView ads** | Third-party cookies disabled; pages can still set their own cookies and local storage | Check what your landing pages store |
 
 ---
 

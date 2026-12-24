@@ -571,7 +571,7 @@ class AffiliateVariantPreviewCaptureTest {
             affiliate = AffiliateMetadata(platform = AffiliatePlatform.YOUTUBE)
         )
         val ytChOg = OpenGraphMetadataFetcher.fetch(ytChannelItem.url, config)
-        val ytChAvatar = (ytChOg?.avatarUrl ?: ytChOg?.imageUrl)?.let { SafeImageLoader.loadBitmap(it, config) }
+        val ytChAvatar = ytChOg?.imageUrl?.let { SafeImageLoader.loadBitmap(it, config) }
         val ytChGallery = ytChOg?.screenshotUrls.orEmpty().take(3).mapNotNull { SafeImageLoader.loadBitmap(it, config) }
         val ytPalette = AffiliateUiPrimitives.resolvePalette(context, AffiliatePlatform.YOUTUBE)
         val ytChData = AffiliateBindData(
@@ -635,7 +635,6 @@ class AffiliateVariantPreviewCaptureTest {
         )
         val ytVidOg = OpenGraphMetadataFetcher.fetch(ytVidItem.url, config)
         val ytVidThumb = ytVidOg?.imageUrl?.let { SafeImageLoader.loadBitmap(it, config) }
-        val ytVidAvatar = ytVidOg?.avatarUrl?.let { SafeImageLoader.loadBitmap(it, config) }
         val ytVidGallery = ytVidOg?.screenshotUrls.orEmpty().take(3).mapNotNull { SafeImageLoader.loadBitmap(it, config) }
         val ytVidAmbient = ytVidThumb?.scale(18, 18, filter = true)
         val ytVidData = AffiliateBindData(
@@ -661,18 +660,12 @@ class AffiliateVariantPreviewCaptureTest {
             }
             root.addView(content)
             val handles = SocialCreatorVariantRenderer.render(context, content, SocialCardVariant.PLAYABLE_QUIZ_POLL, ytVidData, ytVidItem.url)
-            if (!ytVidOg?.authorName.isNullOrBlank()) {
-                handles.authorView?.text = ytVidOg.authorName
-            }
             if (!ytVidOg?.description.isNullOrBlank()) {
                 handles.subtitleView?.apply { text = ytVidOg.description; visibility = View.VISIBLE }
             }
             if (ytVidThumb != null) {
                 handles.productImageView?.setImageBitmap(ytVidThumb)
                 handles.iconRevealView?.apply { visibility = View.VISIBLE; alpha = 1f; scaleX = 1f; scaleY = 1f }
-            }
-            if (ytVidAvatar != null) {
-                handles.appIconImageView?.apply { setImageBitmap(ytVidAvatar); visibility = View.VISIBLE; alpha = 1f }
             }
             if (ytVidGallery.isNotEmpty()) {
                 handles.galleryImageViews.forEachIndexed { idx, img ->
@@ -692,7 +685,6 @@ class AffiliateVariantPreviewCaptureTest {
         ytChAvatar?.recycle()
         ytChGallery.forEach { it.recycle() }
         ytVidThumb?.recycle()
-        ytVidAvatar?.recycle()
         ytVidGallery.forEach { it.recycle() }
         ytVidAmbient?.recycle()
 

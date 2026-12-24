@@ -19,6 +19,7 @@ import com.frogobox.urlads.api.UrlAdsSdk
 import com.frogobox.urlads.api.UrlInterstitialAd
 import com.frogobox.urlads.api.UrlInterstitialLoadCallback
 import com.frogobox.urlads.api.UrlInterstitialShowCallback
+import com.frogobox.urlads.internal.engine.HostResolver
 import com.frogobox.urlads.internal.lifecycle.UrlAdsRuntime
 import com.frogobox.urlads.internal.security.ExternalUrlLauncher
 import com.frogobox.urlads.internal.security.UrlSanitizer
@@ -66,6 +67,7 @@ class UrlInterstitialE2ETest {
     fun setUp() {
         instrumentation = InstrumentationRegistry.getInstrumentation()
         UrlAdsRuntime.resetForTesting()
+        UrlAdsRuntime.hostResolver = HostResolver { true }
         trackedAds.clear()
     }
 

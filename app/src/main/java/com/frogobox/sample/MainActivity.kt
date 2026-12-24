@@ -273,6 +273,7 @@ internal fun presetSocialCreator(): List<UrlAdItem> = listOf(
     UrlAdItem(
         id = "youtube_video_sample",
         url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        title = "Contoh Video YouTube",
         clickUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         contentType = AdContentType.AFFILIATE_CARD,
         clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
@@ -281,6 +282,7 @@ internal fun presetSocialCreator(): List<UrlAdItem> = listOf(
     UrlAdItem(
         id = "youtube_channel_sample",
         url = "https://www.youtube.com/@GoogleDevelopers",
+        title = "Google for Developers",
         clickUrl = "https://www.youtube.com/@GoogleDevelopers",
         contentType = AdContentType.AFFILIATE_CARD,
         clickBehavior = ClickBehavior.EXTERNAL_BROWSER,

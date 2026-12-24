@@ -409,7 +409,7 @@ UrlAdsSdk.initialize(applicationContext) {
             <div class="showcase-meta">
               <span class="showcase-tag">Social &amp; Creator (6 Platforms)</span>
               <h3 class="showcase-title">Social &amp; Creator Promo Card</h3>
-              <p class="showcase-caption">Supports YouTube videos/channels, TikTok accounts, Instagram, X, Lynk.id, and Tokopedia stores with automatic <code>@handle</code> extraction and OpenGraph artwork.</p>
+              <p class="showcase-caption">Supports YouTube videos/channels, TikTok accounts, Instagram, X, Lynk.id, and Tokopedia stores with automatic <code>@handle</code> extraction. Set the title and image yourself for YouTube, TikTok, and Tokopedia.</p>
             </div>
             <details class="snippet-disclosure">
               <summary>View matching Kotlin snippet</summary>
@@ -420,10 +420,12 @@ UrlAdsSdk.initialize(applicationContext) {
                 </div>
                 <pre><code>UrlAdItem(
     url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    title = "Judul video Anda",
     contentType = AdContentType.AFFILIATE_CARD,
     clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
     affiliate = AffiliateMetadata(
-        platform = AffiliatePlatform.YOUTUBE
+        platform = AffiliatePlatform.YOUTUBE,
+        imageUrl = "https://cdn.example.com/thumbnail.jpg"
     )
 )</code></pre>
               </div>
@@ -783,7 +785,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
               Pure Android View native cards with <strong>OpenGraph metadata &amp; artwork prefetching</strong>
               (<code>OpenGraphMetadataFetcher</code> + <code>SafeImageLoader</code>), non-repeating variant rotation
               (<code>AffiliateVariantRandomizer</code>), and safe App Link / external browser handoff.
-              Tokopedia and TikTok pages are never read: supply <code>imageUrl</code> / <code>videoUrl</code>.
+              YouTube, Tokopedia and TikTok pages are never read: supply <code>title</code>, <code>imageUrl</code> / <code>videoUrl</code>.
               A <code>tiktok.com/@user/video/{id}</code> link plays muted in TikTok's official Embed Player.
             </p>
           </div>
@@ -1014,7 +1016,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
               <ul class="dodont-list">
                 <li><strong>Never show on cold launch</strong> before primary app content loads, and <strong>never intercept app exit / Back presses</strong> with interstitials.</li>
                 <li><strong>Never ambush routine navigation taps</strong> or active form input.</li>
-                <li><strong>Families Policy caution</strong>: this SDK is <strong>not</strong> a Google Play Families Self-Certified Ad SDK — child-directed apps must only serve first-party child-safe house URLs with zero behavioral trackers.</li>
+                <li><strong>Families Policy caution</strong>: this SDK is <strong>not</strong> a Google Play Families Self-Certified Ad SDK — do not use it to show ads to children, even for your own products, because Google Play requires certified ad SDKs for that audience.</li>
               </ul>
             </div>
           </div>
@@ -1054,7 +1056,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
         <h3 id="data-safety" style="scroll-margin-top: 76px;">Google Play Console Data Safety Declaration Template</h3>
         <p class="section-intro">
           Use this matrix when completing <strong>Google Play Console -&gt; App content -&gt; Data safety</strong>.
-          The core SDK collects and shares zero data; host developers remain responsible for auditing destination web pages they supply.
+          The SDK sends nothing to Frogobox, but ads load content from other servers. Check what those servers collect before you declare anything.
         </p>
 
         <div class="table-scroll">
@@ -1068,14 +1070,14 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
             </thead>
             <tbody>
               <tr>
-                <td><strong>Data collected by SDK</strong></td>
+                <td><strong>Data sent to Frogobox</strong></td>
                 <td><strong>None</strong> (zero telemetry endpoints)</td>
-                <td>Audit destination sponsor landing pages you supply</td>
+                <td>None</td>
               </tr>
               <tr>
-                <td><strong>Data shared with third parties</strong></td>
-                <td><strong>None</strong></td>
-                <td>Declare any analytics/cookies used on external sponsor URLs</td>
+                <td><strong>Data sent to other servers</strong></td>
+                <td>The device contacts your ad URLs, image/video hosts, promoted Play Store/marketplace/social pages (not YouTube, Tokopedia or TikTok pages), and TikTok's player for TikTok videos. Each receives the IP address and browser details, as with any web request</td>
+                <td>Declare data collected by pages you control and by third parties your ads load; do not copy "None" without checking</td>
               </tr>
               <tr>
                 <td><strong>Advertising ID (<code>AD_ID</code>)</strong></td>
@@ -1088,9 +1090,9 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <td>No extra runtime permissions added</td>
               </tr>
               <tr>
-                <td><strong>Third-party cookies &amp; tracking</strong></td>
-                <td>Disabled by default (<code>setAcceptThirdPartyCookies = false</code>)</td>
-                <td>Ensure Families-targeted apps serve only child-safe house URLs</td>
+                <td><strong>Cookies in WebView ads</strong></td>
+                <td>Third-party cookies disabled; pages can still set their own cookies and local storage</td>
+                <td>Check what your landing pages store</td>
               </tr>
             </tbody>
           </table>
@@ -1375,7 +1377,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>NETWORK_UNAVAILABLE</code></td>
-                  <td>Device offline or DNS/socket error during preflight probe.</td>
+                  <td>Device offline or DNS/socket error during preflight probe, or an affiliate card host that cannot be resolved.</td>
                   <td>Skip ad silently and continue user flow without blocking.</td>
                 </tr>
                 <tr>
@@ -1464,7 +1466,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>UrlInterstitialAd.load</code></td>
                   <td class="mono-cell"><code>load(callback: UrlInterstitialLoadCallback? = null)</code></td>
-                  <td>Runs background preflight + fallback probing + Affiliate OpenGraph prefetching; callbacks fire on Main Thread.</td>
+                  <td>Runs background preflight + fallback probing + Affiliate OpenGraph prefetching; callbacks fire on Main Thread. A call made while a load is running joins it and gets the same result.</td>
                 </tr>
                 <tr>
                   <td class="mono-cell"><code>UrlInterstitialAd.isReady</code></td>

@@ -35,16 +35,29 @@ class UrlInterstitialAd(context: Context) {
     private val preparedAdRef = AtomicReference<PreparedAd?>(null)
     private val activeLoadFutureRef = AtomicReference<Future<*>?>(null)
     private val activePrefetchFutureRef = AtomicReference<Future<*>?>(null)
-    private val loadingFlag = AtomicBoolean(false)
+    private val pendingLoadCallbacks = mutableListOf<UrlInterstitialLoadCallback>()
+    private var loading = false
     private val destroyedFlag = AtomicBoolean(false)
 
     val isReady: Boolean
         @JvmName("isReady")
         get() = !destroyedFlag.get() && preparedAdRef.get() != null
 
+    /**
+     * Loads the next ad. A call made while a load is already running joins it, and its
+     * [callback] receives the same result.
+     */
     @JvmOverloads
     fun load(callback: UrlInterstitialLoadCallback? = null) {
         if (destroyedFlag.get()) return
+
+        // Join before validating: sources or caps may have changed since the running load began.
+        synchronized(lifecycleLock) {
+            if (loading) {
+                callback?.let(pendingLoadCallbacks::add)
+                return
+            }
+        }
 
         val runtimeState = UrlAdsRuntime.currentState()
         if (runtimeState == null) {
@@ -83,18 +96,18 @@ class UrlInterstitialAd(context: Context) {
             return
         }
 
-        if (!loadingFlag.compareAndSet(false, true)) {
-            return
+        synchronized(lifecycleLock) {
+            if (destroyedFlag.get()) return
+            callback?.let(pendingLoadCallbacks::add)
+            if (loading) return
+            loading = true
+            preparedAdRef.set(null)
         }
-        if (destroyedFlag.get()) {
-            loadingFlag.set(false)
-            return
-        }
-        preparedAdRef.set(null)
 
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = UrlAdsRuntime.rotationEngine,
-            prober = UrlAdsRuntime.preflightProber
+            prober = UrlAdsRuntime.preflightProber,
+            hostResolver = UrlAdsRuntime.hostResolver
         )
 
         val futureHolder = AtomicReference<Future<*>?>(null)
@@ -120,21 +133,23 @@ class UrlInterstitialAd(context: Context) {
                             if (outcome.preparedAd.resolvedContentType == AdContentType.AFFILIATE_CARD) {
                                 prefetchAffiliateMedia(outcome.preparedAd, config)
                             }
-                            MainThreadDispatcher.post {
-                                if (!destroyedFlag.get()) {
-                                    callback?.onAdLoaded(outcome.preparedAd.adItem)
-                                }
-                            }
+                            finishLoad { it.onAdLoaded(outcome.preparedAd.adItem) }
                         }
 
                         is LoadOutcome.Failed -> {
-                            dispatchLoadFailure(callback, outcome.error)
+                            finishLoad { it.onAdFailedToLoad(outcome.error) }
                         }
 
                         is LoadOutcome.Cancelled -> Unit
                     }
+                } catch (e: RuntimeException) {
+                    val error = UrlAdError(
+                        code = UrlAdErrorCode.WEB_RENDER_ERROR,
+                        message = "Ad load failed unexpectedly: ${e.message.orEmpty()}",
+                        cause = e
+                    )
+                    finishLoad { it.onAdFailedToLoad(error) }
                 } finally {
-                    loadingFlag.set(false)
                     synchronized(lifecycleLock) {
                         taskCompleted.set(true)
                         val ownFuture = futureHolder.get()
@@ -145,17 +160,12 @@ class UrlInterstitialAd(context: Context) {
                 }
             }
         } catch (e: RuntimeException) {
-            loadingFlag.set(false)
-            if (!destroyedFlag.get()) {
-                dispatchLoadFailure(
-                    callback,
-                    UrlAdError(
-                        code = UrlAdErrorCode.WEB_RENDER_ERROR,
-                        message = "Failed to schedule ad load: ${e.message.orEmpty()}",
-                        cause = e
-                    )
-                )
-            }
+            val error = UrlAdError(
+                code = UrlAdErrorCode.WEB_RENDER_ERROR,
+                message = "Failed to schedule ad load: ${e.message.orEmpty()}",
+                cause = e
+            )
+            finishLoad { it.onAdFailedToLoad(error) }
             return
         }
 
@@ -337,7 +347,8 @@ class UrlInterstitialAd(context: Context) {
     fun destroy() {
         synchronized(lifecycleLock) {
             destroyedFlag.set(true)
-            loadingFlag.set(false)
+            loading = false
+            pendingLoadCallbacks.clear()
             preparedAdRef.set(null)
             activeLoadFutureRef.getAndSet(null)?.cancel(true)
             activePrefetchFutureRef.getAndSet(null)?.cancel(true)
@@ -374,10 +385,6 @@ class UrlInterstitialAd(context: Context) {
                     if (imageToWarm != null && !destroyedFlag.get()) {
                         SafeImageLoader.prefetch(imageToWarm, config)
                     }
-                    val avatarToWarm = og?.avatarUrl?.takeIf { it != imageToWarm }
-                    if (avatarToWarm != null && !destroyedFlag.get()) {
-                        SafeImageLoader.prefetch(avatarToWarm, config)
-                    }
                     val galleryToWarm = meta?.galleryUrls?.takeIf { it.isNotEmpty() } ?: og?.screenshotUrls.orEmpty()
                     galleryToWarm.take(3).forEach { mediaUrl ->
                         if (!destroyedFlag.get()) {
@@ -405,6 +412,20 @@ class UrlInterstitialAd(context: Context) {
                 !taskCompleted.get() -> {
                     activePrefetchFutureRef.getAndSet(future)?.cancel(true)
                 }
+            }
+        }
+    }
+
+    /** Ends the current load and delivers its result to every caller that joined it. */
+    private fun finishLoad(notify: (UrlInterstitialLoadCallback) -> Unit) {
+        val callbacks = synchronized(lifecycleLock) {
+            loading = false
+            pendingLoadCallbacks.toList().also { pendingLoadCallbacks.clear() }
+        }
+        if (callbacks.isEmpty()) return
+        MainThreadDispatcher.post {
+            callbacks.forEach { callback ->
+                if (!destroyedFlag.get()) notify(callback)
             }
         }
     }

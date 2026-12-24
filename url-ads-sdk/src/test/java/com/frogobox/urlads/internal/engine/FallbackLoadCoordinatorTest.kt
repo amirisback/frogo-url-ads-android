@@ -23,6 +23,7 @@ class FallbackLoadCoordinatorTest {
         val tried = mutableListOf<String>()
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ ->
                 tried.add(url)
                 if (url == ad1.url) {
@@ -50,6 +51,7 @@ class FallbackLoadCoordinatorTest {
         val tried = mutableListOf<String>()
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ ->
                 tried.add(url)
                 if (url == ad4.url) {
@@ -77,6 +79,7 @@ class FallbackLoadCoordinatorTest {
         val tried = mutableListOf<String>()
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ ->
                 tried.add(url)
                 ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "HTTP 404")
@@ -98,6 +101,7 @@ class FallbackLoadCoordinatorTest {
     fun singleCandidateTimeoutSurfacesLoadTimeoutErrorCode() {
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { _, _ ->
                 ProbeResult.Failure(UrlAdErrorCode.LOAD_TIMEOUT, "Timed out")
             }
@@ -115,6 +119,7 @@ class FallbackLoadCoordinatorTest {
     fun autoDetectsImageContentTypeFromHttpHeaderOrUrlExtension() {
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ ->
                 if (url.endsWith("/dynamic-banner")) {
                     ProbeResult.Success(url, 200, "image/png")
@@ -140,6 +145,7 @@ class FallbackLoadCoordinatorTest {
         val tried = mutableListOf<String>()
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ ->
                 tried.add(url)
                 cancelled = true
@@ -158,6 +164,7 @@ class FallbackLoadCoordinatorTest {
         var proberCalls = 0
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { _, _ ->
                 proberCalls++
                 ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not probe affiliate card")
@@ -185,6 +192,7 @@ class FallbackLoadCoordinatorTest {
     fun affiliateCardStillRejectsDisallowedDomainOrScheme() {
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { url, _ -> ProbeResult.Success(url, 200, "text/html") }
         )
         val config = UrlAdsConfig.Builder()
@@ -205,6 +213,7 @@ class FallbackLoadCoordinatorTest {
         var proberCalls = 0
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { _, _ ->
                 proberCalls++
                 ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not probe Play Store card")
@@ -234,6 +243,7 @@ class FallbackLoadCoordinatorTest {
         var proberCalls = 0
         val coordinator = FallbackLoadCoordinator(
             rotationEngine = AdRotationEngine(),
+            hostResolver = { true },
             prober = UrlPreflightProber { _, _ ->
                 proberCalls++
                 ProbeResult.Failure(UrlAdErrorCode.WEB_RENDER_ERROR, "Should not preflight social card")
@@ -260,4 +270,33 @@ class FallbackLoadCoordinatorTest {
         }
         assertEquals(0, proberCalls)
     }
+
+    @Test
+    fun affiliateCardsFailWithNetworkUnavailableWhenHostsDoNotResolve() {
+        val outcome = coordinatorResolving { false }.executeLoad(
+            listOf(shopeeCard("a", "s.shopee.co.id"), shopeeCard("b", "shopee.co.id")),
+            UrlAdsConfig.Builder().build()
+        )
+
+        assertEquals(UrlAdErrorCode.NETWORK_UNAVAILABLE, (outcome as LoadOutcome.Failed).error.code)
+    }
+
+    @Test
+    fun affiliateCardFallsBackToNextItemWhenItsHostDoesNotResolve() {
+        val outcome = coordinatorResolving { it == "shopee.co.id" }.executeLoad(
+            listOf(shopeeCard("a", "s.shopee.co.id"), shopeeCard("b", "shopee.co.id")),
+            UrlAdsConfig.Builder().build()
+        )
+
+        assertEquals("b", (outcome as LoadOutcome.Loaded).preparedAd.adItem.id)
+    }
+
+    private fun shopeeCard(id: String, host: String) =
+        UrlAdItem(id = id, url = "https://$host/item", contentType = AdContentType.AFFILIATE_CARD)
+
+    private fun coordinatorResolving(hostResolver: HostResolver) = FallbackLoadCoordinator(
+        rotationEngine = AdRotationEngine(),
+        prober = { _, _ -> error("Affiliate cards must not be probed") },
+        hostResolver = hostResolver
+    )
 }

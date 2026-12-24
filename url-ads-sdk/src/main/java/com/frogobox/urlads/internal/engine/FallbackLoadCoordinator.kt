@@ -28,7 +28,8 @@ internal sealed class LoadOutcome {
  */
 internal class FallbackLoadCoordinator(
     private val rotationEngine: AdRotationEngine,
-    private val prober: UrlPreflightProber
+    private val prober: UrlPreflightProber,
+    private val hostResolver: HostResolver
 ) {
 
     fun executeLoad(
@@ -66,7 +67,18 @@ internal class FallbackLoadCoordinator(
             if (shouldRenderAsAffiliateCard) {
                 when (val check = UrlSanitizer.validate(candidate.url, config)) {
                     is UrlValidationResult.Valid -> {
+                        // Cards are drawn natively and never probed, so confirm the device is online
+                        val reachable = hostResolver.canResolve(check.host)
                         if (isCancelled()) return LoadOutcome.Cancelled
+                        if (!reachable) {
+                            failures.add(
+                                ProbeResult.Failure(
+                                    errorCode = UrlAdErrorCode.NETWORK_UNAVAILABLE,
+                                    message = "Unable to resolve ad host"
+                                )
+                            )
+                            continue
+                        }
                         return LoadOutcome.Loaded(
                             PreparedAd(
                                 adItem = candidate,

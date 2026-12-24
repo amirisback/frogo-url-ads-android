@@ -84,8 +84,7 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
         rootLayer.addView(ambientScrimView)
 
         contentLayer = FrameLayout(context).apply {
-            isClickable = true
-            isFocusable = true
+            // Only the CTA opens the ad, so a tap that misses the close button is not a click.
             filterTouchesWhenObscured = true
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         }
@@ -119,8 +118,6 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(palette.heroStartColor, palette.heroEndColor)
         )
-
-        contentLayer.setOnClickListener { onCtaClicked(destinationUrl) }
 
         val opensTikTokVideo = AffiliatePlatform.extractTikTokVideoId(destinationUrl) != null
         val defaultPlatformCta = when {
@@ -164,13 +161,6 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
             }
         }
         activeHandles = handles
-        if (handles.isPlayable) {
-            contentLayer.setOnClickListener(null)
-            contentLayer.isClickable = false
-        } else {
-            contentLayer.isClickable = true
-            contentLayer.setOnClickListener { onCtaClicked(destinationUrl) }
-        }
 
         // Resolve real media asynchronously: explicit URLs first, then Open Graph metadata
         val explicitImage = affiliate?.imageUrl?.takeIf { it.isNotBlank() }
@@ -189,7 +179,6 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
                 var resolvedVideoUrl = explicitVideo
                 var fetchedTitle: String? = null
                 var fetchedDescription: String? = null
-                var fetchedAuthor: String? = null
                 var remoteGalleryUrls: List<String> = affiliate?.galleryUrls.orEmpty()
 
                 val needsMetadata = resolvedImageUrl == null ||
@@ -203,18 +192,17 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
                     val og = OpenGraphMetadataFetcher.fetchBest(ogCandidates, config)
                     if (og != null && !isStale(generation)) {
                         if (resolvedImageUrl == null) resolvedImageUrl = og.imageUrl
-                        if (resolvedAvatarUrl == null) resolvedAvatarUrl = og.avatarUrl ?: if (!isYouTubeVideo) og.imageUrl else null
+                        if (resolvedAvatarUrl == null) resolvedAvatarUrl = if (!isYouTubeVideo) og.imageUrl else null
                         if (resolvedVideoUrl == null) resolvedVideoUrl = og.videoUrl
                         if (bindData.initialTitle == null) fetchedTitle = og.title
                         fetchedDescription = og.description
-                        fetchedAuthor = og.authorName
                         if (remoteGalleryUrls.isEmpty() && og.screenshotUrls.isNotEmpty()) {
                             remoteGalleryUrls = og.screenshotUrls
                         }
                     }
                 }
 
-                if ((fetchedTitle != null || fetchedDescription != null || fetchedAuthor != null) && !isStale(generation)) {
+                if ((fetchedTitle != null || fetchedDescription != null) && !isStale(generation)) {
                     MainThreadDispatcher.post {
                         if (!isStale(generation)) {
                             if (fetchedTitle != null) {
@@ -225,9 +213,6 @@ internal class AffiliateCardView(context: Context) : FrameLayout(context) {
                                     sub.text = fetchedDescription
                                     sub.visibility = View.VISIBLE
                                 }
-                            }
-                            if (!fetchedAuthor.isNullOrBlank()) {
-                                handles.authorView?.text = fetchedAuthor
                             }
                         }
                     }
