@@ -40,11 +40,12 @@ internal object UrlSanitizer {
     private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
     fun validate(rawUrl: String?, config: UrlAdsConfig): UrlValidationResult =
-        validate(
+        validateInternal(
             rawUrl = rawUrl,
             allowHttp = config.allowHttp,
             allowedDomains = config.allowedDomains,
-            blockedDomains = config.blockedDomains
+            blockedDomains = config.blockedDomains,
+            alreadyNormalized = true
         )
 
     fun validate(
@@ -52,6 +53,21 @@ internal object UrlSanitizer {
         allowHttp: Boolean = false,
         allowedDomains: Set<String> = emptySet(),
         blockedDomains: Set<String> = emptySet()
+    ): UrlValidationResult =
+        validateInternal(
+            rawUrl = rawUrl,
+            allowHttp = allowHttp,
+            allowedDomains = allowedDomains,
+            blockedDomains = blockedDomains,
+            alreadyNormalized = false
+        )
+
+    private fun validateInternal(
+        rawUrl: String?,
+        allowHttp: Boolean,
+        allowedDomains: Set<String>,
+        blockedDomains: Set<String>,
+        alreadyNormalized: Boolean
     ): UrlValidationResult {
         if (rawUrl == null) {
             return UrlValidationResult.Invalid("URL is null")
@@ -111,12 +127,20 @@ internal object UrlSanitizer {
             return UrlValidationResult.Invalid("URL port is out of range")
         }
 
-        val normalizedBlocked = UrlAdsConfig.normalizeDomains(blockedDomains)
+        val normalizedBlocked = if (alreadyNormalized) {
+            blockedDomains
+        } else {
+            UrlAdsConfig.normalizeDomains(blockedDomains)
+        }
         if (normalizedBlocked.any { domain -> matchesDomain(host, domain) }) {
             return UrlValidationResult.Invalid("Host '$host' is blocked by blockedDomains policy")
         }
 
-        val normalizedAllowed = UrlAdsConfig.normalizeDomains(allowedDomains)
+        val normalizedAllowed = if (alreadyNormalized) {
+            allowedDomains
+        } else {
+            UrlAdsConfig.normalizeDomains(allowedDomains)
+        }
         if (normalizedAllowed.isNotEmpty() && normalizedAllowed.none { domain -> matchesDomain(host, domain) }) {
             return UrlValidationResult.Invalid("Host '$host' is not permitted by allowedDomains policy")
         }
@@ -229,7 +253,11 @@ internal object UrlSanitizer {
     }
 
     fun isBlockedDownload(url: String, mimeType: String?): Boolean {
-        val normalizedMime = mimeType?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val normalizedMime = mimeType
+            ?.substringBefore(';')
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+            .orEmpty()
         if (normalizedMime == APK_MIME_TYPE) {
             return true
         }

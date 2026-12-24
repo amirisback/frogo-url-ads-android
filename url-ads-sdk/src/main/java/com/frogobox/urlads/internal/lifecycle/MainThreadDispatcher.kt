@@ -9,14 +9,33 @@ import android.os.Looper
  */
 internal object MainThreadDispatcher {
 
-    private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
+    @Volatile
+    private var cachedHandler: Handler? = null
 
     fun post(action: () -> Unit) {
-        try {
-            mainHandler.post(action)
+        val handler = resolveMainHandler()
+        if (handler != null) {
+            try {
+                handler.post(action)
+                return
+            } catch (_: RuntimeException) {
+                // Fallback for pure JVM unit test environments without Android Looper
+            }
+        }
+        action()
+    }
+
+    private fun resolveMainHandler(): Handler? {
+        cachedHandler?.let { return it }
+        val looper = try {
+            Looper.getMainLooper()
         } catch (_: RuntimeException) {
-            // Fallback for pure JVM unit test environments without Android Looper
-            action()
+            null
+        } ?: return null
+        return try {
+            Handler(looper).also { cachedHandler = it }
+        } catch (_: RuntimeException) {
+            null
         }
     }
 }

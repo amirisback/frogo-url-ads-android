@@ -93,4 +93,62 @@ class UrlAdsConfigTest {
         assertEquals(setOf("example.com"), config.allowedDomains)
         assertEquals(setOf("bad.example.com"), config.blockedDomains)
     }
+
+    @Test
+    fun enforcesDefensiveImmutabilityOnExposedCollections() {
+        val mutableGallery = mutableListOf("https://cdn.example.com/1.jpg")
+        val metadata = AffiliateMetadata(
+            platform = AffiliatePlatform.SHOPEE,
+            galleryUrls = mutableGallery
+        )
+        mutableGallery.add("https://cdn.example.com/injected.jpg")
+        assertEquals(listOf("https://cdn.example.com/1.jpg"), metadata.galleryUrls)
+
+        val galleryAsMutable = metadata.galleryUrls as? MutableList<String>
+        if (galleryAsMutable != null) {
+            var threw = false
+            try {
+                galleryAsMutable.add("https://cdn.example.com/2.jpg")
+            } catch (_: UnsupportedOperationException) {
+                threw = true
+            }
+            assertEquals("AffiliateMetadata.galleryUrls must be unmodifiable", true, threw)
+        }
+
+        val allDomainsAsMutable = AffiliatePlatform.ALL_DOMAINS as? MutableSet<String>
+        if (allDomainsAsMutable != null) {
+            var threw = false
+            try {
+                allDomainsAsMutable.add("evil.example.com")
+            } catch (_: UnsupportedOperationException) {
+                threw = true
+            }
+            assertEquals("AffiliatePlatform.ALL_DOMAINS must be unmodifiable", true, threw)
+        }
+
+        val config = UrlAdsConfig.Builder()
+            .allowedDomains(setOf("example.com"))
+            .blockedDomains(setOf("bad.example.com"))
+            .build()
+        val allowedAsMutable = config.allowedDomains as? MutableSet<String>
+        if (allowedAsMutable != null) {
+            var threw = false
+            try {
+                allowedAsMutable.add("evil.example.com")
+            } catch (_: UnsupportedOperationException) {
+                threw = true
+            }
+            assertEquals("UrlAdsConfig.allowedDomains must be unmodifiable", true, threw)
+        }
+        val blockedAsMutable = config.blockedDomains as? MutableSet<String>
+        if (blockedAsMutable != null) {
+            var threw = false
+            try {
+                blockedAsMutable.add("other.example.com")
+            } catch (_: UnsupportedOperationException) {
+                threw = true
+            }
+            assertEquals("UrlAdsConfig.blockedDomains must be unmodifiable", true, threw)
+        }
+    }
 }

@@ -6,6 +6,7 @@ import com.frogobox.urlads.internal.security.UrlValidationResult
 import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.UrlAdsConfig
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
@@ -62,6 +63,7 @@ internal object OpenGraphMetadataFetcher {
 
     private val META_TAG_REGEX = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val IMG_TAG_REGEX = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val WHITESPACE_REGEX = Regex("\\s+")
     private val ATTR_REGEX = Regex(
         """([a-zA-Z_:][a-zA-Z0-9_:\-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))"""
     )
@@ -103,32 +105,87 @@ internal object OpenGraphMetadataFetcher {
         return bestFallback
     }
 
-    fun fetch(rawUrl: String, config: UrlAdsConfig): OpenGraphMetadata? {
-        val initial = UrlSanitizer.validate(rawUrl, config)
-        if (initial !is UrlValidationResult.Valid) return null
+    private data class BaseFetchResult(
+        val normalizedUrl: String,
+        val cacheKey: String,
+        val html: String?,
+        val metadata: OpenGraphMetadata,
+        val fromCache: Boolean
+    )
 
-        val cacheKey = initial.normalizedUrl
-        synchronized(cacheLock) {
-            cache[cacheKey]?.let { return it }
+    fun fetch(rawUrl: String, config: UrlAdsConfig): OpenGraphMetadata? =
+        fetchInternal(rawUrl, config, allowEnrichment = true)
+
+    private fun fetchInternal(
+        rawUrl: String,
+        config: UrlAdsConfig,
+        allowEnrichment: Boolean
+    ): OpenGraphMetadata? {
+        val base = fetchBase(rawUrl, config, allowEnrichment) ?: return null
+        if (base.fromCache) return base.metadata
+
+        var parsed = base.metadata
+        if (allowEnrichment && isYouTubeUrl(base.normalizedUrl)) {
+            parsed = enrichYouTubeMetadata(base.normalizedUrl, base.html.orEmpty(), parsed, config)
         }
 
-        val html = fetchHtmlSlice(initial.normalizedUrl, config) ?: return null
-        var parsed = parseHeadHtml(html, initial.normalizedUrl, config)
-
-        if (isYouTubeUrl(initial.normalizedUrl)) {
-            parsed = enrichYouTubeMetadata(initial.normalizedUrl, html, parsed, config)
-        }
-
         synchronized(cacheLock) {
-            cache[cacheKey] = parsed
+            cache[base.cacheKey] = parsed
         }
         return parsed
     }
 
-    internal fun clearCacheForTesting() {
+    private fun fetchBase(
+        rawUrl: String,
+        config: UrlAdsConfig,
+        allowEnrichment: Boolean
+    ): BaseFetchResult? {
+        val initial = UrlSanitizer.validate(rawUrl, config)
+        if (initial !is UrlValidationResult.Valid) return null
+
+        val normalizedUrl = initial.normalizedUrl
+        val cacheKey = buildPolicyCacheKey(normalizedUrl, config, allowEnrichment)
+        synchronized(cacheLock) {
+            cache[cacheKey]?.let { cached ->
+                return BaseFetchResult(
+                    normalizedUrl = normalizedUrl,
+                    cacheKey = cacheKey,
+                    html = null,
+                    metadata = cached,
+                    fromCache = true
+                )
+            }
+        }
+
+        val html = fetchHtmlSlice(normalizedUrl, config) ?: return null
+        val parsed = parseHeadHtml(html, normalizedUrl, config)
+        return BaseFetchResult(
+            normalizedUrl = normalizedUrl,
+            cacheKey = cacheKey,
+            html = html,
+            metadata = parsed,
+            fromCache = false
+        )
+    }
+
+    internal fun buildPolicyCacheKey(
+        normalizedUrl: String,
+        config: UrlAdsConfig,
+        allowEnrichment: Boolean = true
+    ): String {
+        val allowed = config.allowedDomains.sorted().joinToString(",")
+        val blocked = config.blockedDomains.sorted().joinToString(",")
+        return "${config.allowHttp}|$allowed|$blocked|${if (allowEnrichment) 1 else 0}|$normalizedUrl"
+    }
+
+    internal fun clearCache() {
         synchronized(cacheLock) {
             cache.clear()
         }
+    }
+
+    internal fun clearCacheForTesting() {
+        clearCache()
     }
 
     private fun enrichYouTubeMetadata(
@@ -145,8 +202,11 @@ internal object OpenGraphMetadataFetcher {
             val authorUrl = oembed?.second
             var channelAvatar: String? = null
             var channelVideos: List<String> = emptyList()
-            if (authorUrl != null) {
-                val channelMeta = fetch(authorUrl, config)
+            if (authorUrl != null &&
+                authorUrl != url &&
+                AffiliatePlatform.extractYouTubeVideoId(authorUrl) == null
+            ) {
+                val channelMeta = fetchYouTubeChannelMetadata(authorUrl, config)
                 channelAvatar = channelMeta?.avatarUrl ?: channelMeta?.imageUrl
                 channelVideos = channelMeta?.screenshotUrls
                     ?.filterNot { it.contains("/$videoId/") }
@@ -160,6 +220,27 @@ internal object OpenGraphMetadataFetcher {
             )
         }
 
+        return enrichYouTubeChannelFromHtml(html, base, config)
+    }
+
+    private fun fetchYouTubeChannelMetadata(
+        channelUrl: String,
+        config: UrlAdsConfig
+    ): OpenGraphMetadata? {
+        val base = fetchBase(channelUrl, config, allowEnrichment = false) ?: return null
+        if (base.fromCache) return base.metadata
+        val enriched = enrichYouTubeChannelFromHtml(base.html.orEmpty(), base.metadata, config)
+        synchronized(cacheLock) {
+            cache[base.cacheKey] = enriched
+        }
+        return enriched
+    }
+
+    private fun enrichYouTubeChannelFromHtml(
+        html: String,
+        base: OpenGraphMetadata,
+        config: UrlAdsConfig
+    ): OpenGraphMetadata {
         // YouTube channel: extract canonical channel_id -> fetch official public RSS video thumbnails
         val channelId = extractYouTubeChannelId(html)
         val recentThumbs = if (channelId != null) {
@@ -307,7 +388,7 @@ internal object OpenGraphMetadataFetcher {
     }
 
     internal fun readHeadBounded(
-        stream: java.io.InputStream,
+        stream: InputStream,
         maxBytes: Int,
         extraBytesAfterHead: Int = 0
     ): String {
@@ -453,9 +534,10 @@ internal object OpenGraphMetadataFetcher {
             if (!isScreenshotTag) continue
 
             val preferredCandidate = pickBestSrcsetUrl(attrs["srcset"]) ?: attrs["src"] ?: continue
-            if (!preferredCandidate.contains("play-lh.googleusercontent.com", ignoreCase = true)) continue
-
             val safeUrl = resolveSafeUrl(baseUrl, preferredCandidate, config) ?: continue
+            val isPlayStoreImageHost = UrlSanitizer.extractHost(safeUrl)
+                ?.let { UrlSanitizer.matchesDomain(it, "play-lh.googleusercontent.com") } == true
+            if (!isPlayStoreImageHost) continue
             val assetBase = safeUrl.substringBefore('=')
             if (iconAssetBase != null && assetBase == iconAssetBase) continue
             if (seenAssets.add(assetBase)) {
@@ -470,7 +552,7 @@ internal object OpenGraphMetadataFetcher {
         if (srcset.isNullOrBlank()) return null
         val entries = srcset.split(',')
             .mapNotNull { entry ->
-                val parts = entry.trim().split(Regex("\\s+"))
+                val parts = entry.trim().split(WHITESPACE_REGEX)
                 val url = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val descriptor = parts.getOrNull(1).orEmpty().lowercase(Locale.ROOT)
                 val weight = when {
@@ -496,7 +578,7 @@ internal object OpenGraphMetadataFetcher {
     }
 
     private fun isPlayStoreUrl(url: String): Boolean =
-        UrlSanitizer.extractHost(url)?.contains("play.google.com") == true
+        UrlSanitizer.extractHost(url)?.let { UrlSanitizer.matchesDomain(it, "play.google.com") } == true
 
     private fun isYouTubeUrl(url: String): Boolean =
         AffiliatePlatform.detect(url) == AffiliatePlatform.YOUTUBE

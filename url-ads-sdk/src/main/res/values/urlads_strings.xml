@@ -18,6 +18,9 @@
     <string name="urlads_affiliate_highlight_label">PRODUK PILIHAN</string>
     <string name="urlads_affiliate_loading_media">Memuat tampilan…</string>
     <string name="urlads_affiliate_meta_bullet_format">%1$s • %2$s</string>
+    <string name="urlads_playstore_free_default">Gratis</string>
+    <string name="urlads_playstore_badge_official">Resmi</string>
+    <string name="urlads_playstore_badge_safe">Terverifikasi</string>
     <string name="urlads_playstore_kicker_format">%1$s • %2$s</string>
     <string name="urlads_social_youtube_channel_cta">Subscribe di YouTube</string>
     <string name="urlads_social_youtube_video_tag">VIDEO YOUTUBE</string>
@@ -28,10 +31,10 @@
     <string name="urlads_social_lynkid_tag">LYNK.ID</string>
     <string name="urlads_social_default_bio_youtube">Tonton video dan update terbaru langsung di YouTube</string>
     <string name="urlads_social_default_bio_tiktok">Lihat video pendek dan konten terbaru langsung di TikTok</string>
+    <string name="urlads_social_default_bio_tokopedia_store">Lihat semua produk dan promo toko ini di Tokopedia</string>
     <string name="urlads_social_default_bio_instagram">Ikuti postingan, Reels, dan update terbaru di Instagram</string>
     <string name="urlads_social_default_bio_x">Ikuti update, thread, dan berita terbaru langsung di X</string>
     <string name="urlads_social_default_bio_lynkid">Temukan semua tautan, produk digital, dan penawaran pilihan</string>
-    <string name="urlads_playable_badge">INTERAKTIF</string>
     <string name="urlads_playable_scratch_prompt">Gosok layar untuk lihat produk!</string>
     <string name="urlads_playable_scratch_progress">Terbuka %1$d%% — lanjut gosok!</string>
     <string name="urlads_playable_scratch_unlocked">✨ Produk terbuka!</string>
@@ -43,7 +46,6 @@
     <string name="urlads_playable_rhythm_win">🎉 Skor sempurna! Lanjut main versi penuh</string>
     <string name="urlads_playable_rhythm_tap">TAP!</string>
     <string name="urlads_playable_deck_hint">Geser / ketuk kartu untuk preview (%1$d/%2$d)</string>
-    <string name="urlads_playable_deck_next">Geser Lagi →</string>
     <string name="urlads_playable_like_prompt">Ketuk layar untuk dukung! %1$d/%2$d</string>
     <string name="urlads_playable_like_done">✨ Terima kasih! Kunjungi sekarang</string>
     <string name="urlads_playable_poll_question">Tertarik dengan konten ini?</string>

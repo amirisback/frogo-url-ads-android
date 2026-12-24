@@ -78,7 +78,7 @@ internal class UrlAdsWebViewClient(
         }
 
         // Block drive-by auto-redirects targeting Google Play Store without user gesture
-        if (isPlayStoreHost(validation.host)) {
+        if (UrlSanitizer.matchesDomain(validation.host, "play.google.com")) {
             UrlAdsLogger.w("Blocked drive-by redirect to Play Store without user gesture")
             return true
         }
@@ -165,7 +165,4 @@ internal class UrlAdsWebViewClient(
         hasFailed = true
         onRenderError(reason)
     }
-
-    private fun isPlayStoreHost(host: String): Boolean =
-        host == "play.google.com" || host.endsWith(".play.google.com")
 }

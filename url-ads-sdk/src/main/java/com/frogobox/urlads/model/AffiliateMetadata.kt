@@ -1,5 +1,7 @@
 package com.frogobox.urlads.model
 
+import java.util.Collections
+
 /**
  * End-user-safe display metadata for a native affiliate product card.
  * Private publisher metrics (such as commission rates or amounts) are intentionally excluded.
@@ -13,8 +15,13 @@ class AffiliateMetadata @JvmOverloads constructor(
     val imageUrl: String? = null,
     val videoUrl: String? = null,
     val productPageUrl: String? = null,
-    val galleryUrls: List<String> = emptyList()
+    galleryUrls: List<String> = emptyList()
 ) {
+    val galleryUrls: List<String> = if (galleryUrls.isEmpty()) {
+        emptyList()
+    } else {
+        Collections.unmodifiableList(galleryUrls.toList())
+    }
     /** Returns a copy with updated fields while preserving immutability. */
     fun copy(
         platform: AffiliatePlatform = this.platform,

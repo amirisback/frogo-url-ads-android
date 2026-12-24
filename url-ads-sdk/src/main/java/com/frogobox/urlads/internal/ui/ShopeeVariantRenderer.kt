@@ -1,6 +1,7 @@
 package com.frogobox.urlads.internal.ui
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
@@ -16,10 +17,13 @@ import com.frogobox.urlads.R
 import com.frogobox.urlads.model.AffiliatePlatform
 
 /**
- * Renders the top 3 curated full-screen edge-to-edge UI variations for Shopee / marketplace ads:
+ * Renders 5 curated full-screen edge-to-edge UI variations for Shopee / marketplace ads
+ * (3 editorial + 2 playable):
  * 1. [ShopeeCardVariant.FULLBLEED_SCRIM]
  * 2. [ShopeeCardVariant.FLOATING_GLASS_CARD]
  * 3. [ShopeeCardVariant.SPLIT_DOCK_COMPACT]
+ * 4. [ShopeeCardVariant.PLAYABLE_SCRATCH_REVEAL]
+ * 5. [ShopeeCardVariant.PLAYABLE_GIFT_PICKER]
  */
 internal object ShopeeVariantRenderer {
 
@@ -132,7 +136,7 @@ internal object ShopeeVariantRenderer {
                     placeholderView = placeholder,
                     applyInsets = { top, bottom, left, right, compact ->
                         padPlaceholder(placeholder, top, bottom, left, right, compact, dp)
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
                         overlay.setPadding(left + dp(20f), dp(24f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -237,7 +241,7 @@ internal object ShopeeVariantRenderer {
                     placeholderView = placeholder,
                     applyInsets = { top, bottom, left, right, compact ->
                         padPlaceholder(placeholder, top, bottom, left, right, compact, dp)
-                        setScrimHeight(scrim, bottom + dp(if (compact) 220f else 340f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 220f else 340f))
                         cardWrapper.setPadding(left + dp(16f), 0, right + dp(16f), bottom + dp(if (compact) 14f else 20f))
                     }
                 )
@@ -320,7 +324,7 @@ internal object ShopeeVariantRenderer {
                     placeholderView = placeholder,
                     applyInsets = { top, bottom, left, right, compact ->
                         padPlaceholder(placeholder, top, bottom, left, right, compact, dp)
-                        setScrimHeight(scrim, bottom + dp(if (compact) 210f else 300f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 210f else 300f))
                         overlay.setPadding(left + dp(20f), dp(18f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -436,7 +440,7 @@ internal object ShopeeVariantRenderer {
                     applyInsets = { top, bottom, left, right, compact ->
                         padPlaceholder(placeholder, top, bottom, left, right, compact, dp)
                         promptRow.setPadding(left + dp(16f), top + dp(if (compact) 52f else 70f), right + dp(16f), 0)
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
                         overlay.setPadding(left + dp(20f), dp(20f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -528,7 +532,7 @@ internal object ShopeeVariantRenderer {
                             text = boxLabel
                             setTextColor(white)
                             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)
+                            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                             gravity = Gravity.CENTER
                             layoutParams = LinearLayout.LayoutParams(
                                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -606,7 +610,7 @@ internal object ShopeeVariantRenderer {
                             right + dp(20f),
                             bottom + dp(if (compact) 150f else 235f)
                         )
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
                         overlay.setPadding(left + dp(20f), dp(20f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -710,11 +714,5 @@ internal object ShopeeVariantRenderer {
             right + dp(24f),
             bottom + dp(if (compact) 140f else 210f)
         )
-    }
-
-    private fun setScrimHeight(scrim: View, heightPx: Int) {
-        scrim.layoutParams = (scrim.layoutParams as? FrameLayout.LayoutParams)?.apply {
-            height = heightPx
-        }
     }
 }

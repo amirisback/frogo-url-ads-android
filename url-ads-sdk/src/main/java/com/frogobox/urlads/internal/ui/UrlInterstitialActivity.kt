@@ -28,9 +28,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import com.frogobox.urlads.R
 import com.frogobox.urlads.internal.lifecycle.InterstitialSession
 import com.frogobox.urlads.internal.lifecycle.MainThreadDispatcher
@@ -85,11 +83,6 @@ internal class UrlInterstitialActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
 
         val token = intent?.getStringExtra(EXTRA_SESSION_TOKEN)
         val activeSession = token?.let { UrlAdsRuntime.sessionRegistry.markAttached(it) }
@@ -134,11 +127,19 @@ internal class UrlInterstitialActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        // Reject unknown/spoofed tokens cleanly; never hijack an active valid session
+        // Reject unknown/spoofed tokens cleanly; never overwrite or hijack an active valid session
         val token = intent.getStringExtra(EXTRA_SESSION_TOKEN)
-        if (session == null && (token.isNullOrBlank() || UrlAdsRuntime.sessionRegistry.get(token) == null)) {
+        val activeSession = session
+        if (activeSession != null) {
+            if (token == activeSession.token) {
+                setIntent(intent)
+            }
+            return
+        }
+        if (token.isNullOrBlank() || UrlAdsRuntime.sessionRegistry.get(token) == null) {
             finish()
+        } else {
+            setIntent(intent)
         }
     }
 
@@ -754,35 +755,22 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     }
 
     private fun handleAffiliateCardClick(activeSession: InterstitialSession, rawTargetUrl: String) {
-        val validation = ExternalUrlLauncher.validateLaunchTarget(rawTargetUrl, activeSession.configSnapshot)
-        if (validation !is UrlValidationResult.Valid) {
-            val reason = (validation as UrlValidationResult.Invalid).reason
-            MainThreadDispatcher.post {
-                activeSession.showCallback?.onAdError(
-                    activeSession.adItem,
-                    UrlAdError(
-                        code = UrlAdErrorCode.WEB_RENDER_ERROR,
-                        message = "Blocked unsafe affiliate click URL: $reason"
-                    )
-                )
-            }
-            return
-        }
+        val targetUrl = validateAndDispatchClick(
+            activeSession = activeSession,
+            rawTargetUrl = rawTargetUrl,
+            blockedMessagePrefix = "Blocked unsafe affiliate click URL"
+        ) ?: return
 
-        val targetUrl = validation.normalizedUrl
-        MainThreadDispatcher.post {
-            activeSession.showCallback?.onAdClicked(activeSession.adItem, targetUrl)
+        val behavior = activeSession.adItem.clickBehavior ?: if (
+            activeSession.configSnapshot.clickBehavior == ClickBehavior.CALLBACK_ONLY
+        ) {
+            ClickBehavior.CALLBACK_ONLY
+        } else {
+            ClickBehavior.EXTERNAL_BROWSER
         }
-
-        val behavior = activeSession.adItem.clickBehavior ?: ClickBehavior.EXTERNAL_BROWSER
         when (behavior) {
             ClickBehavior.EXTERNAL_BROWSER -> {
-                val result = ExternalUrlLauncher.launch(this, targetUrl, activeSession.configSnapshot)
-                if (result is ExternalLaunchResult.Failed) {
-                    MainThreadDispatcher.post {
-                        activeSession.showCallback?.onAdError(activeSession.adItem, result.error)
-                    }
-                }
+                launchExternalBrowser(activeSession, targetUrl)
             }
 
             ClickBehavior.IN_APP_WEBVIEW -> {
@@ -791,6 +779,14 @@ internal class UrlInterstitialActivity : ComponentActivity() {
                     affiliateCardView?.release()
                     affiliateCardView = null
                     webViewHost.removeAllViews()
+                    hasRenderedContent = false
+                    loadingOverlay.visibility = View.VISIBLE
+                    topProgressBar.progress = 15
+                    topProgressBar.visibility = View.VISIBLE
+                    if (countdownController?.isUnlocked != true) {
+                        mainHandler.removeCallbacks(loadingEscapeHatchRunnable)
+                        mainHandler.postDelayed(loadingEscapeHatchRunnable, LOADING_ESCAPE_HATCH_MILLIS)
+                    }
                     setupWebView(activeSession)
                     webViewController?.loadContent(targetUrl, AdContentType.WEB_PAGE)
                 } else {
@@ -803,46 +799,53 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     }
 
     private fun setupWebView(activeSession: InterstitialSession) {
-        val controller = HardenedWebViewController(
-            context = this,
-            adItem = activeSession.adItem,
-            config = activeSession.configSnapshot,
-            onProgressChanged = { progress ->
-                topProgressBar.progress = progress
-                topProgressBar.visibility = if (progress >= 100) View.GONE else View.VISIBLE
-            },
-            onPageReady = {
-                hasRenderedContent = true
-                mainHandler.removeCallbacks(loadingEscapeHatchRunnable)
-                loadingOverlay.visibility = View.GONE
-                topProgressBar.visibility = View.GONE
-                startCountdownIfNeeded(activeSession)
-            },
-            onUserClick = { targetUrl ->
-                MainThreadDispatcher.post {
-                    activeSession.showCallback?.onAdClicked(activeSession.adItem, targetUrl)
-                }
-            },
-            onOpenExternal = { targetUrl ->
-                val result = ExternalUrlLauncher.launch(this, targetUrl, activeSession.configSnapshot)
-                if (result is ExternalLaunchResult.Failed) {
+        val controller = try {
+            HardenedWebViewController(
+                context = this,
+                adItem = activeSession.adItem,
+                config = activeSession.configSnapshot,
+                onProgressChanged = { progress ->
+                    topProgressBar.progress = progress
+                    topProgressBar.visibility = if (progress >= 100) View.GONE else View.VISIBLE
+                },
+                onPageReady = {
+                    hasRenderedContent = true
+                    mainHandler.removeCallbacks(loadingEscapeHatchRunnable)
+                    loadingOverlay.visibility = View.GONE
+                    topProgressBar.visibility = View.GONE
+                    startCountdownIfNeeded(activeSession)
+                },
+                onUserClick = { targetUrl ->
                     MainThreadDispatcher.post {
-                        activeSession.showCallback?.onAdError(activeSession.adItem, result.error)
+                        activeSession.showCallback?.onAdClicked(activeSession.adItem, targetUrl)
                     }
+                },
+                onOpenExternal = { targetUrl ->
+                    launchExternalBrowser(activeSession, targetUrl)
+                },
+                onRenderError = { reason ->
+                    val code = if (reason.contains("timed out", ignoreCase = true)) {
+                        UrlAdErrorCode.LOAD_TIMEOUT
+                    } else {
+                        UrlAdErrorCode.WEB_RENDER_ERROR
+                    }
+                    showFatalErrorState(activeSession, UrlAdError(code = code, message = reason))
+                },
+                onRenderProcessCrashed = {
+                    handleRendererCrash(activeSession)
                 }
-            },
-            onRenderError = { reason ->
-                val code = if (reason.contains("timed out", ignoreCase = true)) {
-                    UrlAdErrorCode.LOAD_TIMEOUT
-                } else {
-                    UrlAdErrorCode.WEB_RENDER_ERROR
-                }
-                showFatalErrorState(activeSession, UrlAdError(code = code, message = reason))
-            },
-            onRenderProcessCrashed = {
-                handleRendererCrash(activeSession)
-            }
-        )
+            )
+        } catch (e: RuntimeException) {
+            showFatalErrorState(
+                activeSession,
+                UrlAdError(
+                    code = UrlAdErrorCode.WEB_RENDER_ERROR,
+                    message = "WebView unavailable: ${e.message.orEmpty()}",
+                    cause = e
+                )
+            )
+            return
+        }
 
         webViewController = controller
         controller.view?.let { webView ->
@@ -865,6 +868,30 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     }
 
     private fun handleCtaClick(activeSession: InterstitialSession, rawTargetUrl: String) {
+        val targetUrl = validateAndDispatchClick(
+            activeSession = activeSession,
+            rawTargetUrl = rawTargetUrl,
+            blockedMessagePrefix = "Blocked unsafe CTA click URL"
+        ) ?: return
+
+        when (activeSession.configSnapshot.resolveClickBehavior(activeSession.adItem)) {
+            ClickBehavior.EXTERNAL_BROWSER -> {
+                launchExternalBrowser(activeSession, targetUrl)
+            }
+
+            ClickBehavior.IN_APP_WEBVIEW -> {
+                webViewController?.navigateInWebView(targetUrl)
+            }
+
+            ClickBehavior.CALLBACK_ONLY -> Unit
+        }
+    }
+
+    private fun validateAndDispatchClick(
+        activeSession: InterstitialSession,
+        rawTargetUrl: String,
+        blockedMessagePrefix: String
+    ): String? {
         val validation = ExternalUrlLauncher.validateLaunchTarget(rawTargetUrl, activeSession.configSnapshot)
         if (validation !is UrlValidationResult.Valid) {
             val reason = (validation as UrlValidationResult.Invalid).reason
@@ -873,33 +900,26 @@ internal class UrlInterstitialActivity : ComponentActivity() {
                     activeSession.adItem,
                     UrlAdError(
                         code = UrlAdErrorCode.WEB_RENDER_ERROR,
-                        message = "Blocked unsafe CTA click URL: $reason"
+                        message = "$blockedMessagePrefix: $reason"
                     )
                 )
             }
-            return
+            return null
         }
 
         val targetUrl = validation.normalizedUrl
         MainThreadDispatcher.post {
             activeSession.showCallback?.onAdClicked(activeSession.adItem, targetUrl)
         }
+        return targetUrl
+    }
 
-        when (activeSession.configSnapshot.resolveClickBehavior(activeSession.adItem)) {
-            ClickBehavior.EXTERNAL_BROWSER -> {
-                val result = ExternalUrlLauncher.launch(this, targetUrl, activeSession.configSnapshot)
-                if (result is ExternalLaunchResult.Failed) {
-                    MainThreadDispatcher.post {
-                        activeSession.showCallback?.onAdError(activeSession.adItem, result.error)
-                    }
-                }
+    private fun launchExternalBrowser(activeSession: InterstitialSession, targetUrl: String) {
+        val result = ExternalUrlLauncher.launch(this, targetUrl, activeSession.configSnapshot)
+        if (result is ExternalLaunchResult.Failed) {
+            MainThreadDispatcher.post {
+                activeSession.showCallback?.onAdError(activeSession.adItem, result.error)
             }
-
-            ClickBehavior.IN_APP_WEBVIEW -> {
-                webViewController?.navigateInWebView(targetUrl)
-            }
-
-            ClickBehavior.CALLBACK_ONLY -> Unit
         }
     }
 
@@ -939,7 +959,7 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     }
 
     private fun dispatchShowedOnce(activeSession: InterstitialSession) {
-        if (activeSession.impressionDispatched.compareAndSet(false, true)) {
+        if (activeSession.tryMarkImpressionDispatched()) {
             activeSession.onShowedInternal()
             MainThreadDispatcher.post {
                 activeSession.showCallback?.onAdShowed(activeSession.adItem)
@@ -948,7 +968,7 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     }
 
     private fun dispatchDismissedOnce(activeSession: InterstitialSession) {
-        if (activeSession.dismissedDispatched.compareAndSet(false, true)) {
+        if (activeSession.tryMarkDismissedDispatched()) {
             if (activeSession.impressionDispatched.get()) {
                 activeSession.onDismissedInternal()
             }
@@ -958,8 +978,7 @@ internal class UrlInterstitialActivity : ComponentActivity() {
         }
     }
 
-    private fun dpToPx(dp: Float): Int =
-        (dp * resources.displayMetrics.density + 0.5f).toInt()
+    private fun dpToPx(dp: Float): Int = AffiliateUiPrimitives.dpToPx(this, dp)
 
     companion object {
         const val EXTRA_SESSION_TOKEN: String = "com.frogobox.urlads.EXTRA_SESSION_TOKEN"

@@ -193,6 +193,7 @@ internal class HttpPreflightProber(
         useGetRange: Boolean
     ): HopOutcome {
         var connection: HttpURLConnection? = null
+        var hasResponse = false
         return try {
             val targetUrl = URI(urlString).toURL()
             val candidate = targetUrl.openConnection() as? HttpURLConnection
@@ -214,8 +215,11 @@ internal class HttpPreflightProber(
             connection.setRequestProperty("Accept", "text/html,image/*;q=0.9,*/*;q=0.8")
 
             val statusCode = connection.responseCode
+            hasResponse = true
             val contentType = connection.contentType
             val location = connection.getHeaderField("Location")
+
+            closeResponseStreamQuietly(connection, statusCode)
 
             when {
                 statusCode in 200..299 -> HopOutcome.Success(statusCode, contentType)
@@ -278,6 +282,22 @@ internal class HttpPreflightProber(
                     cause = e
                 )
             )
+        } catch (e: URISyntaxException) {
+            HopOutcome.Error(
+                ProbeResult.Failure(
+                    errorCode = UrlAdErrorCode.WEB_RENDER_ERROR,
+                    message = "Malformed URL during preflight: ${e.message.orEmpty()}",
+                    cause = e
+                )
+            )
+        } catch (e: URISyntaxException) {
+            HopOutcome.Error(
+                ProbeResult.Failure(
+                    errorCode = UrlAdErrorCode.WEB_RENDER_ERROR,
+                    message = "Malformed URL during preflight: ${e.message.orEmpty()}",
+                    cause = e
+                )
+            )
         } catch (e: IllegalArgumentException) {
             HopOutcome.Error(
                 ProbeResult.Failure(
@@ -287,7 +307,34 @@ internal class HttpPreflightProber(
                 )
             )
         } finally {
-            connection?.disconnect()
+            connection?.let { conn ->
+                if (hasResponse) {
+                    try {
+                        conn.inputStream?.close()
+                    } catch (_: Exception) {
+                        // Ignore stream close errors on HEAD or non-2xx responses
+                    }
+                }
+                try {
+                    conn.errorStream?.close()
+                } catch (_: Exception) {
+                    // Ignore error stream close errors
+                }
+                conn.disconnect()
+            }
+        }
+    }
+
+    private fun closeResponseStreamQuietly(connection: HttpURLConnection, statusCode: Int) {
+        val stream = try {
+            if (statusCode >= 400) connection.errorStream else connection.inputStream
+        } catch (_: IOException) {
+            null
+        }
+        try {
+            stream?.close()
+        } catch (_: IOException) {
+            // Ignore stream close errors during preflight teardown
         }
     }
 

@@ -15,11 +15,13 @@ import com.frogobox.urlads.R
 import com.frogobox.urlads.model.AffiliatePlatform
 
 /**
- * Renders 3 distinct full-screen UI variations for YouTube (video & channel),
- * TikTok accounts, Instagram accounts, X accounts, and Lynk.id:
+ * Renders 5 distinct full-screen UI variations (3 editorial + 2 playable) for YouTube
+ * (video & channel), TikTok accounts, Instagram accounts, X accounts, and Lynk.id:
  * 1. [SocialCardVariant.SPOTLIGHT_CREATOR_HERO]
  * 2. [SocialCardVariant.FLOATING_CREATOR_CARD]
  * 3. [SocialCardVariant.CREATOR_SHOWCASE_SHEET]
+ * 4. [SocialCardVariant.PLAYABLE_LIKE_BURST]
+ * 5. [SocialCardVariant.PLAYABLE_QUIZ_POLL]
  *
  * Each variation displays the creator profile photo (with platform gradient ring),
  * optional 16:9 video theater (for YouTube videos), and a 3-tile recent posts/videos
@@ -39,8 +41,9 @@ internal object SocialCreatorVariantRenderer {
         val isYouTubeVideo = platform == AffiliatePlatform.YOUTUBE &&
             AffiliatePlatform.extractYouTubeVideoId(resolvedUrl) != null
         val isVideoPlatform = platform == AffiliatePlatform.YOUTUBE || platform == AffiliatePlatform.TIKTOK_ACCOUNT
+        val isStore = platform == AffiliatePlatform.TOKOPEDIA_STORE
         val handle = AffiliatePlatform.extractHandle(resolvedUrl, platform)
-            ?: data.shopText?.let { if (it.startsWith("@")) it else "@$it" }
+            ?: data.shopText?.let { if (isStore || it.startsWith("@")) it else "@$it" }
 
         val white = ContextCompat.getColor(context, R.color.urlads_on_dark_primary)
         val glassSurface = ContextCompat.getColor(context, R.color.urlads_affiliate_glass_surface)
@@ -54,7 +57,7 @@ internal object SocialCreatorVariantRenderer {
         val monogramBg = resolveMonogramBg(context, platform, data.palette)
         val tagLabel = resolveTagLabel(context, platform, isYouTubeVideo)
         val defaultBio = resolveDefaultBio(context, platform)
-        val resolvedTitle = data.initialTitle ?: handle ?: platform.displayName
+        val resolvedTitle = data.initialTitle ?: data.shopText?.takeIf { isStore } ?: handle ?: platform.displayName
 
         // Layered atmospheric halos so creator screens stay lively even without remote background posts
         container.addView(
@@ -228,7 +231,7 @@ internal object SocialCreatorVariantRenderer {
                     galleryContainer = galleryRow,
                     galleryImageViews = galleryImgs,
                     applyInsets = { top, bottom, left, right, compact ->
-                        avatarRingView?.let { resizeSquare(it, dp(if (compact) 86f else 132f)) }
+                        avatarRingView?.let { AffiliateUiPrimitives.resizeSquare(it, dp(if (compact) 86f else 132f)) }
                         thumbCardReveal?.let { cardView ->
                             cardView.layoutParams = (cardView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                                 height = dp(if (compact) 132f else 204f)
@@ -240,7 +243,7 @@ internal object SocialCreatorVariantRenderer {
                             right + dp(20f),
                             bottom + dp(if (compact) 150f else 245f)
                         )
-                        setScrimHeight(scrim, bottom + dp(if (compact) 260f else 450f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 260f else 450f))
                         overlay.setPadding(left + dp(20f), dp(20f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -384,7 +387,7 @@ internal object SocialCreatorVariantRenderer {
                     galleryContainer = galleryRow,
                     galleryImageViews = galleryImgs,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(avatarRingView, dp(if (isYouTubeVideo) 54f else if (compact) 72f else 104f))
+                        AffiliateUiPrimitives.resizeSquare(avatarRingView, dp(if (isYouTubeVideo) 54f else if (compact) 72f else 104f))
                         thumbCardReveal?.let { cardView ->
                             cardView.layoutParams = (cardView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                                 height = dp(if (compact) 118f else 176f)
@@ -547,7 +550,7 @@ internal object SocialCreatorVariantRenderer {
                     galleryContainer = galleryRow,
                     galleryImageViews = galleryImgs,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(avatarRing, dp(if (compact) 58f else 74f))
+                        AffiliateUiPrimitives.resizeSquare(avatarRing, dp(if (compact) 58f else 74f))
                         thumbCardReveal?.let { cardView ->
                             cardView.layoutParams = (cardView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                                 height = dp(if (compact) 128f else 200f)
@@ -719,7 +722,7 @@ internal object SocialCreatorVariantRenderer {
                     isPlayable = true,
                     onRelease = { burstCanvas.release() },
                     applyInsets = { top, bottom, left, right, compact ->
-                        avatarRingView?.let { resizeSquare(it, dp(if (compact) 84f else 126f)) }
+                        avatarRingView?.let { AffiliateUiPrimitives.resizeSquare(it, dp(if (compact) 84f else 126f)) }
                         thumbCardReveal?.let { cardView ->
                             cardView.layoutParams = (cardView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                                 height = dp(if (compact) 128f else 192f)
@@ -731,7 +734,7 @@ internal object SocialCreatorVariantRenderer {
                             right + dp(20f),
                             bottom + dp(if (compact) 150f else 250f)
                         )
-                        setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
+                        AffiliateUiPrimitives.setScrimHeight(scrim, bottom + dp(if (compact) 250f else 420f))
                         overlay.setPadding(left + dp(20f), dp(20f), right + dp(20f), bottom + dp(if (compact) 16f else 24f))
                     }
                 )
@@ -912,7 +915,7 @@ internal object SocialCreatorVariantRenderer {
                     galleryImageViews = galleryImgs,
                     isPlayable = true,
                     applyInsets = { top, bottom, left, right, compact ->
-                        resizeSquare(avatarRing, dp(if (compact) 52f else 64f))
+                        AffiliateUiPrimitives.resizeSquare(avatarRing, dp(if (compact) 52f else 64f))
                         thumbCardReveal?.let { cardView ->
                             cardView.layoutParams = (cardView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                                 height = dp(if (compact) 110f else 160f)
@@ -1097,6 +1100,7 @@ internal object SocialCreatorVariantRenderer {
         AffiliatePlatform.INSTAGRAM -> "IG"
         AffiliatePlatform.X -> "𝕏"
         AffiliatePlatform.LYNK_ID -> "L"
+        AffiliatePlatform.TOKOPEDIA_STORE -> "T"
         else -> "★"
     }
 
@@ -1138,19 +1142,7 @@ internal object SocialCreatorVariantRenderer {
         AffiliatePlatform.INSTAGRAM -> context.getString(R.string.urlads_social_default_bio_instagram)
         AffiliatePlatform.X -> context.getString(R.string.urlads_social_default_bio_x)
         AffiliatePlatform.LYNK_ID -> context.getString(R.string.urlads_social_default_bio_lynkid)
+        AffiliatePlatform.TOKOPEDIA_STORE -> context.getString(R.string.urlads_social_default_bio_tokopedia_store)
         else -> context.getString(R.string.urlads_affiliate_default_title)
-    }
-
-    private fun resizeSquare(view: View, sizePx: Int) {
-        view.layoutParams = view.layoutParams?.apply {
-            width = sizePx
-            height = sizePx
-        }
-    }
-
-    private fun setScrimHeight(scrim: View, heightPx: Int) {
-        scrim.layoutParams = (scrim.layoutParams as? FrameLayout.LayoutParams)?.apply {
-            height = heightPx
-        }
     }
 }

@@ -7,7 +7,6 @@ import com.frogobox.urlads.model.AdContentType
 import com.frogobox.urlads.model.UrlAdItem
 import com.frogobox.urlads.model.UrlAdsConfig
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class InterstitialSession(
@@ -38,26 +37,34 @@ internal class InterstitialSessionRegistry(
     private val clock: UrlAdsClock = SystemElapsedClock,
     private val orphanTtlMillis: Long = DEFAULT_ORPHAN_TTL_MILLIS
 ) {
-    private val sessions = ConcurrentHashMap<String, InterstitialSession>()
-    private val activeDisplay = AtomicBoolean(false)
+    private val lock = Any()
+    private val sessions = HashMap<String, InterstitialSession>()
+    private var displayActive: Boolean = false
+    private var displayAcquiredAtMs: Long? = null
 
     /**
      * Whether an interstitial currently owns the display. Expired orphans are swept first, so a
      * launch the system silently blocked (e.g. from the background) cannot hold the display forever.
      */
     val isShowing: Boolean
-        get() {
-            sweepOrphans()
-            return activeDisplay.get()
+        get() = synchronized(lock) {
+            sweepOrphansLocked()
+            displayActive
         }
 
-    fun tryAcquireDisplay(): Boolean {
-        sweepOrphans()
-        return activeDisplay.compareAndSet(false, true)
+    fun tryAcquireDisplay(): Boolean = synchronized(lock) {
+        sweepOrphansLocked()
+        if (displayActive) return@synchronized false
+        displayActive = true
+        displayAcquiredAtMs = clock.elapsedRealtimeMillis()
+        true
     }
 
     fun releaseDisplay() {
-        activeDisplay.set(false)
+        synchronized(lock) {
+            displayActive = false
+            displayAcquiredAtMs = null
+        }
     }
 
     fun register(
@@ -68,8 +75,8 @@ internal class InterstitialSessionRegistry(
         showCallback: UrlInterstitialShowCallback?,
         onShowedInternal: () -> Unit = {},
         onDismissedInternal: () -> Unit = {}
-    ): InterstitialSession {
-        sweepOrphans()
+    ): InterstitialSession = synchronized(lock) {
+        sweepOrphansLocked()
         val token = UUID.randomUUID().toString()
         val session = InterstitialSession(
             token = token,
@@ -83,27 +90,44 @@ internal class InterstitialSessionRegistry(
             onDismissedInternal = onDismissedInternal
         )
         sessions[token] = session
-        return session
+        displayAcquiredAtMs = null
+        session
     }
 
     fun get(token: String?): InterstitialSession? {
         if (token.isNullOrBlank()) return null
-        return sessions[token]
+        return synchronized(lock) { sessions[token] }
     }
 
     fun markAttached(token: String?): InterstitialSession? {
         if (token.isNullOrBlank()) return null
-        val session = sessions[token] ?: return null
-        session.attachedToActivity.set(true)
-        return session
+        return synchronized(lock) {
+            val session = sessions[token] ?: return@synchronized null
+            session.attachedToActivity.set(true)
+            session
+        }
     }
 
     fun remove(token: String?): InterstitialSession? {
         if (token.isNullOrBlank()) return null
-        return sessions.remove(token)
+        return synchronized(lock) { sessions.remove(token) }
     }
 
-    fun sweepOrphans(): Int {
+    fun sweepOrphans(): Int = synchronized(lock) {
+        sweepOrphansLocked()
+    }
+
+    fun activeSessionCount(): Int = synchronized(lock) { sessions.size }
+
+    fun clearAll() {
+        synchronized(lock) {
+            sessions.clear()
+            displayActive = false
+            displayAcquiredAtMs = null
+        }
+    }
+
+    private fun sweepOrphansLocked(): Int {
         val now = clock.elapsedRealtimeMillis()
         var removedCount = 0
         val iterator = sessions.entries.iterator()
@@ -116,17 +140,13 @@ internal class InterstitialSessionRegistry(
                 removedCount++
             }
         }
-        if (removedCount > 0 && sessions.isEmpty()) {
-            activeDisplay.set(false)
+        val pendingAcquiredAt = displayAcquiredAtMs
+        val hasFreshPendingDisplay = pendingAcquiredAt != null && (now - pendingAcquiredAt) < orphanTtlMillis
+        if (sessions.isEmpty() && !hasFreshPendingDisplay && (removedCount > 0 || pendingAcquiredAt != null)) {
+            displayActive = false
+            displayAcquiredAtMs = null
         }
         return removedCount
-    }
-
-    fun activeSessionCount(): Int = sessions.size
-
-    fun clearAll() {
-        sessions.clear()
-        activeDisplay.set(false)
     }
 
     companion object {

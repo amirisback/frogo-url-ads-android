@@ -117,4 +117,34 @@ class InterstitialSessionRegistryTest {
         assertEquals(0, registry.sweepOrphans())
         assertNotNull(registry.get(attachedSession.token))
     }
+
+    @Test
+    fun sweepOrphansDoesNotReleaseFreshPendingDisplayBeforeRegister() {
+        val clock = FakeClock(nowMs = 1_000L)
+        val registry = InterstitialSessionRegistry(clock, orphanTtlMillis = 60_000L)
+
+        // Register an orphan session at t=1_000 without attaching
+        val oldOrphan = registry.register(
+            adItem = sampleItem,
+            resolvedUrl = sampleItem.url,
+            resolvedContentType = AdContentType.WEB_PAGE,
+            configSnapshot = sampleConfig,
+            showCallback = null
+        )
+
+        // Another caller acquires display right before orphan expires, then orphan ages past TTL
+        clock.nowMs = 59_500L
+        assertTrue(registry.tryAcquireDisplay())
+        clock.nowMs = 61_500L
+
+        // Sweeping removes the stale orphan, but MUST keep displayActive = true for the fresh acquisition
+        assertEquals(1, registry.sweepOrphans())
+        assertNull(registry.get(oldOrphan.token))
+        assertTrue("Fresh pending display acquisition must not be cleared by sweepOrphans", registry.isShowing)
+
+        // If the pending display is permanently abandoned past TTL without register(), sweep recovers it
+        clock.nowMs += 60_000L
+        assertEquals(0, registry.sweepOrphans())
+        assertFalse("Abandoned pending display acquisition should recover after TTL", registry.isShowing)
+    }
 }

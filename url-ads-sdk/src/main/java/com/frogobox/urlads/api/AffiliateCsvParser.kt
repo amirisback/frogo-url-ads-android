@@ -52,6 +52,8 @@ object AffiliateCsvParser {
     private val PLATFORM_HEADERS = setOf(
         "platform", "marketplace"
     )
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val IG_TOKEN_REGEX = Regex("\\big\\b")
 
     /**
      * Parses raw CSV text into a list of [UrlAdItem]s.
@@ -78,7 +80,10 @@ object AffiliateCsvParser {
             val chosenUrl = affiliateUrl ?: productUrl ?: continue
 
             val explicitPlatform = row.getNormalized(columns.platform)?.let(::parsePlatform)
-            val detectedPlatform = AffiliatePlatform.detect(chosenUrl)
+            val detectedPlatform = AffiliatePlatform.detect(chosenUrl).let { detected ->
+                // A TikTok product URL supplied in an affiliate-link column is an affiliate link
+                if (affiliateUrl != null && detected == AffiliatePlatform.TIKTOK_PRODUCT) AffiliatePlatform.TIKTOK else detected
+            }
             val platform = when {
                 explicitPlatform != null -> explicitPlatform
                 detectedPlatform != AffiliatePlatform.OTHER -> detectedPlatform
@@ -147,11 +152,15 @@ object AffiliateCsvParser {
             value.contains("shopee") -> AffiliatePlatform.SHOPEE
             value.contains("akun tiktok") || value.contains("tiktok account") || value.contains("tiktok profile") ->
                 AffiliatePlatform.TIKTOK_ACCOUNT
-            value.contains("tiktok") || value.contains("tokopedia") -> AffiliatePlatform.TIKTOK
+            value.contains("produk tiktok") || value.contains("tiktok product") -> AffiliatePlatform.TIKTOK_PRODUCT
+            value.contains("tiktok") -> AffiliatePlatform.TIKTOK
+            value.contains("toko tokopedia") || value.contains("tokopedia store") || value.contains("tokopedia shop") ->
+                AffiliatePlatform.TOKOPEDIA_STORE
+            value.contains("tokopedia") -> AffiliatePlatform.TOKOPEDIA
             value.contains("play store") || value.contains("playstore") || value.contains("google play") ->
                 AffiliatePlatform.PLAY_STORE
             value.contains("youtube") || value.contains("youtu.be") -> AffiliatePlatform.YOUTUBE
-            value.contains("instagram") || value.contains("ig") -> AffiliatePlatform.INSTAGRAM
+            value.contains("instagram") || IG_TOKEN_REGEX.containsMatchIn(value) -> AffiliatePlatform.INSTAGRAM
             value == "x" || value.contains("akun x") || value.contains("twitter") -> AffiliatePlatform.X
             value.contains("lynk") -> AffiliatePlatform.LYNK_ID
             else -> null
@@ -161,7 +170,7 @@ object AffiliateCsvParser {
     private fun normalizeHeader(raw: String): String =
         raw.replace('\u00A0', ' ')
             .trim()
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .lowercase(Locale.ROOT)
 
     private fun List<String>.getNormalized(index: Int): String? {
@@ -169,7 +178,7 @@ object AffiliateCsvParser {
         return this[index]
             .replace('\u00A0', ' ')
             .trim()
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .takeIf { it.isNotEmpty() }
     }
 
@@ -226,7 +235,7 @@ object AffiliateCsvParser {
                 }
             } else {
                 when (ch) {
-                    '"' -> inQuotes = true
+                    '"' -> if (field.isEmpty()) inQuotes = true else field.append('"')
                     ',' -> {
                         currentRow.add(field.toString())
                         field.setLength(0)

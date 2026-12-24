@@ -1,5 +1,6 @@
 package com.frogobox.urlads.model
 
+import java.util.Collections
 import java.util.Locale
 
 /**
@@ -119,13 +120,15 @@ class UrlAdsConfig private constructor(
         const val DEFAULT_MAX_FALLBACK_ATTEMPTS: Int = 2
 
         internal fun normalizeDomains(domains: Set<String>): Set<String> =
-            domains.mapNotNullTo(LinkedHashSet()) { raw ->
-                raw.trim()
-                    .lowercase(Locale.ROOT)
-                    .removePrefix("*.")
-                    .trimStart('.')
-                    .trimEnd('.')
-                    .takeIf { it.isNotEmpty() }
-            }
+            Collections.unmodifiableSet(
+                domains.mapNotNullTo(LinkedHashSet()) { raw ->
+                    raw.trim()
+                        .lowercase(Locale.ROOT)
+                        .removePrefix("*.")
+                        .trimStart('.')
+                        .trimEnd('.')
+                        .takeIf { it.isNotEmpty() }
+                }
+            )
     }
 }

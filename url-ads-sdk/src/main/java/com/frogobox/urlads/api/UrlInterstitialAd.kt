@@ -15,9 +15,11 @@ import com.frogobox.urlads.internal.lifecycle.UrlAdsRuntime
 import com.frogobox.urlads.internal.ui.SafeImageLoader
 import com.frogobox.urlads.internal.ui.UrlInterstitialActivity
 import com.frogobox.urlads.model.AdContentType
+import com.frogobox.urlads.model.AffiliatePlatform
 import com.frogobox.urlads.model.UrlAdError
 import com.frogobox.urlads.model.UrlAdErrorCode
 import com.frogobox.urlads.model.UrlAdItem
+import com.frogobox.urlads.model.UrlAdsConfig
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -29,13 +31,10 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class UrlInterstitialAd(context: Context) {
 
-    init {
-        // Resolve applicationContext on construction to avoid retaining any Activity context.
-        context.applicationContext
-    }
-
+    private val lifecycleLock = Any()
     private val preparedAdRef = AtomicReference<PreparedAd?>(null)
     private val activeLoadFutureRef = AtomicReference<Future<*>?>(null)
+    private val activePrefetchFutureRef = AtomicReference<Future<*>?>(null)
     private val loadingFlag = AtomicBoolean(false)
     private val destroyedFlag = AtomicBoolean(false)
 
@@ -47,7 +46,8 @@ class UrlInterstitialAd(context: Context) {
     fun load(callback: UrlInterstitialLoadCallback? = null) {
         if (destroyedFlag.get()) return
 
-        if (!UrlAdsRuntime.isInitialized()) {
+        val runtimeState = UrlAdsRuntime.currentState()
+        if (runtimeState == null) {
             dispatchLoadFailure(
                 callback,
                 UrlAdError(
@@ -58,18 +58,7 @@ class UrlInterstitialAd(context: Context) {
             return
         }
 
-        val config = UrlAdsRuntime.currentConfig()
-        if (config == null) {
-            dispatchLoadFailure(
-                callback,
-                UrlAdError(
-                    code = UrlAdErrorCode.NOT_INITIALIZED,
-                    message = "UrlAdsSdk configuration is unavailable"
-                )
-            )
-            return
-        }
-
+        val config = runtimeState.config
         val capCheck = UrlAdsRuntime.frequencyCapManager.checkEligibility(config)
         if (capCheck is FrequencyCapManager.CheckResult.Capped) {
             dispatchLoadFailure(
@@ -82,7 +71,7 @@ class UrlInterstitialAd(context: Context) {
             return
         }
 
-        val sanitizedPool = UrlAdsRuntime.currentSanitizedPool()
+        val sanitizedPool = runtimeState.sanitizedPool
         if (sanitizedPool.isEmpty()) {
             dispatchLoadFailure(
                 callback,
@@ -97,6 +86,10 @@ class UrlInterstitialAd(context: Context) {
         if (!loadingFlag.compareAndSet(false, true)) {
             return
         }
+        if (destroyedFlag.get()) {
+            loadingFlag.set(false)
+            return
+        }
         preparedAdRef.set(null)
 
         val coordinator = FallbackLoadCoordinator(
@@ -104,41 +97,75 @@ class UrlInterstitialAd(context: Context) {
             prober = UrlAdsRuntime.preflightProber
         )
 
-        val future = UrlAdsRuntime.backgroundExecutor.submit {
-            try {
-                val outcome = coordinator.executeLoad(
-                    pool = sanitizedPool,
-                    config = config,
-                    isCancelled = { destroyedFlag.get() || Thread.currentThread().isInterrupted }
-                )
+        val futureHolder = AtomicReference<Future<*>?>(null)
+        val taskCompleted = AtomicBoolean(false)
+        val future = try {
+            UrlAdsRuntime.backgroundExecutor.submit {
+                try {
+                    val outcome = coordinator.executeLoad(
+                        pool = sanitizedPool,
+                        config = config,
+                        isCancelled = { destroyedFlag.get() || Thread.currentThread().isInterrupted }
+                    )
 
-                if (destroyedFlag.get()) return@submit
+                    if (destroyedFlag.get()) return@submit
 
-                when (outcome) {
-                    is LoadOutcome.Loaded -> {
-                        preparedAdRef.set(outcome.preparedAd)
-                        if (outcome.preparedAd.resolvedContentType == AdContentType.AFFILIATE_CARD) {
-                            prefetchAffiliateMedia(outcome.preparedAd, config)
-                        }
-                        MainThreadDispatcher.post {
-                            if (!destroyedFlag.get()) {
-                                callback?.onAdLoaded(outcome.preparedAd.adItem)
+                    when (outcome) {
+                        is LoadOutcome.Loaded -> {
+                            preparedAdRef.set(outcome.preparedAd)
+                            if (destroyedFlag.get()) {
+                                preparedAdRef.set(null)
+                                return@submit
+                            }
+                            if (outcome.preparedAd.resolvedContentType == AdContentType.AFFILIATE_CARD) {
+                                prefetchAffiliateMedia(outcome.preparedAd, config)
+                            }
+                            MainThreadDispatcher.post {
+                                if (!destroyedFlag.get()) {
+                                    callback?.onAdLoaded(outcome.preparedAd.adItem)
+                                }
                             }
                         }
-                    }
 
-                    is LoadOutcome.Failed -> {
-                        dispatchLoadFailure(callback, outcome.error)
-                    }
+                        is LoadOutcome.Failed -> {
+                            dispatchLoadFailure(callback, outcome.error)
+                        }
 
-                    is LoadOutcome.Cancelled -> Unit
+                        is LoadOutcome.Cancelled -> Unit
+                    }
+                } finally {
+                    loadingFlag.set(false)
+                    synchronized(lifecycleLock) {
+                        taskCompleted.set(true)
+                        val ownFuture = futureHolder.get()
+                        if (ownFuture != null && activeLoadFutureRef.get() === ownFuture) {
+                            activeLoadFutureRef.set(null)
+                        }
+                    }
                 }
-            } finally {
-                loadingFlag.set(false)
-                activeLoadFutureRef.set(null)
+            }
+        } catch (e: RuntimeException) {
+            loadingFlag.set(false)
+            if (!destroyedFlag.get()) {
+                dispatchLoadFailure(
+                    callback,
+                    UrlAdError(
+                        code = UrlAdErrorCode.WEB_RENDER_ERROR,
+                        message = "Failed to schedule ad load: ${e.message.orEmpty()}",
+                        cause = e
+                    )
+                )
+            }
+            return
+        }
+
+        synchronized(lifecycleLock) {
+            futureHolder.set(future)
+            when {
+                destroyedFlag.get() -> future.cancel(true)
+                !taskCompleted.get() -> activeLoadFutureRef.set(future)
             }
         }
-        activeLoadFutureRef.set(future)
     }
 
     @JvmOverloads
@@ -231,6 +258,9 @@ class UrlInterstitialAd(context: Context) {
         }
 
         if (!UrlAdsRuntime.sessionRegistry.tryAcquireDisplay()) {
+            if (!destroyedFlag.get()) {
+                preparedAdRef.compareAndSet(null, prepared)
+            }
             dispatchShowError(
                 callback,
                 prepared.adItem,
@@ -302,48 +332,78 @@ class UrlInterstitialAd(context: Context) {
     }
 
     /**
-     * Cancels any in-flight load and clears prepared ad state.
+     * Cancels any in-flight load or prefetch and clears prepared ad state.
      */
     fun destroy() {
-        destroyedFlag.set(true)
-        loadingFlag.set(false)
-        preparedAdRef.set(null)
-        activeLoadFutureRef.getAndSet(null)?.cancel(true)
+        synchronized(lifecycleLock) {
+            destroyedFlag.set(true)
+            loadingFlag.set(false)
+            preparedAdRef.set(null)
+            activeLoadFutureRef.getAndSet(null)?.cancel(true)
+            activePrefetchFutureRef.getAndSet(null)?.cancel(true)
+        }
     }
 
     private fun prefetchAffiliateMedia(
         preparedAd: PreparedAd,
-        config: com.frogobox.urlads.model.UrlAdsConfig
+        config: UrlAdsConfig
     ) {
-        UrlAdsRuntime.mediaExecutor.submit {
-            if (destroyedFlag.get()) return@submit
-            val meta = preparedAd.adItem.affiliate
-            val explicitImage = meta?.imageUrl?.takeIf { it.isNotBlank() }
-            val candidates = buildList {
-                meta?.productPageUrl?.takeIf { it.isNotBlank() }?.let(::add)
-                add(preparedAd.resolvedUrl)
+        if (destroyedFlag.get()) return
+        val futureHolder = AtomicReference<Future<*>?>(null)
+        val taskCompleted = AtomicBoolean(false)
+        val future = try {
+            UrlAdsRuntime.mediaExecutor.submit {
+                try {
+                    if (destroyedFlag.get()) return@submit
+                    val meta = preparedAd.adItem.affiliate
+                    val explicitImage = meta?.imageUrl?.takeIf { it.isNotBlank() }
+                    val candidates = buildList {
+                        meta?.productPageUrl?.takeIf { it.isNotBlank() }?.let(::add)
+                        add(preparedAd.resolvedUrl)
+                    }
+                    val detectedPlatform = meta?.platform ?: AffiliatePlatform.detect(preparedAd.resolvedUrl)
+                    val shouldFetchOg = explicitImage == null ||
+                        detectedPlatform == AffiliatePlatform.PLAY_STORE ||
+                        detectedPlatform.isSocialOrCreator
+                    val og = if (shouldFetchOg) {
+                        OpenGraphMetadataFetcher.fetchBest(candidates, config)
+                    } else {
+                        null
+                    }
+                    val imageToWarm = explicitImage ?: og?.imageUrl
+                    if (imageToWarm != null && !destroyedFlag.get()) {
+                        SafeImageLoader.prefetch(imageToWarm, config)
+                    }
+                    val avatarToWarm = og?.avatarUrl?.takeIf { it != imageToWarm }
+                    if (avatarToWarm != null && !destroyedFlag.get()) {
+                        SafeImageLoader.prefetch(avatarToWarm, config)
+                    }
+                    val galleryToWarm = meta?.galleryUrls?.takeIf { it.isNotEmpty() } ?: og?.screenshotUrls.orEmpty()
+                    galleryToWarm.take(3).forEach { mediaUrl ->
+                        if (!destroyedFlag.get()) {
+                            SafeImageLoader.prefetch(mediaUrl, config)
+                        }
+                    }
+                } finally {
+                    synchronized(lifecycleLock) {
+                        taskCompleted.set(true)
+                        val ownFuture = futureHolder.get()
+                        if (ownFuture != null && activePrefetchFutureRef.get() === ownFuture) {
+                            activePrefetchFutureRef.set(null)
+                        }
+                    }
+                }
             }
-            val detectedPlatform = meta?.platform ?: com.frogobox.urlads.model.AffiliatePlatform.detect(preparedAd.resolvedUrl)
-            val shouldFetchOg = explicitImage == null ||
-                detectedPlatform == com.frogobox.urlads.model.AffiliatePlatform.PLAY_STORE ||
-                detectedPlatform.isSocialOrCreator
-            val og = if (shouldFetchOg) {
-                OpenGraphMetadataFetcher.fetchBest(candidates, config)
-            } else {
-                null
-            }
-            val imageToWarm = explicitImage ?: og?.imageUrl
-            if (imageToWarm != null && !destroyedFlag.get()) {
-                SafeImageLoader.prefetch(imageToWarm, config)
-            }
-            val avatarToWarm = og?.avatarUrl?.takeIf { it != imageToWarm }
-            if (avatarToWarm != null && !destroyedFlag.get()) {
-                SafeImageLoader.prefetch(avatarToWarm, config)
-            }
-            val galleryToWarm = meta?.galleryUrls?.takeIf { it.isNotEmpty() } ?: og?.screenshotUrls.orEmpty()
-            galleryToWarm.take(3).forEach { mediaUrl ->
-                if (!destroyedFlag.get()) {
-                    SafeImageLoader.prefetch(mediaUrl, config)
+        } catch (_: RuntimeException) {
+            return
+        }
+
+        synchronized(lifecycleLock) {
+            futureHolder.set(future)
+            when {
+                destroyedFlag.get() -> future.cancel(true)
+                !taskCompleted.get() -> {
+                    activePrefetchFutureRef.getAndSet(future)?.cancel(true)
                 }
             }
         }

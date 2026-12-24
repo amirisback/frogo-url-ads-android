@@ -12,9 +12,9 @@ import androidx.webkit.WebViewFeature
  */
 internal object WebViewSecurityConfig {
 
-    fun apply(webView: WebView) {
+    fun apply(webView: WebView, enableJavaScript: Boolean = false) {
         val settings = webView.settings
-        settings.javaScriptEnabled = true
+        settings.javaScriptEnabled = enableJavaScript
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.javaScriptCanOpenWindowsAutomatically = false
@@ -37,5 +37,9 @@ internal object WebViewSecurityConfig {
         } catch (_: Throwable) {
             // Some stripped environments without WebView provider may throw
         }
+    }
+
+    fun configureJavaScript(webView: WebView, enableJavaScript: Boolean) {
+        webView.settings.javaScriptEnabled = enableJavaScript
     }
 }

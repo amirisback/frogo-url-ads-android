@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.frogobox.urlads.internal.security.UrlAdsLogger
@@ -43,7 +44,7 @@ internal class HardenedWebViewController(
             isVerticalScrollBarEnabled = true
             isHorizontalScrollBarEnabled = false
         }
-        WebViewSecurityConfig.apply(created)
+        WebViewSecurityConfig.apply(created, enableJavaScript = false)
 
         created.webChromeClient = UrlAdsWebChromeClient(onProgressChanged)
         created.webViewClient = UrlAdsWebViewClient(
@@ -94,6 +95,8 @@ internal class HardenedWebViewController(
         val shouldRenderAsImage = resolvedContentType == AdContentType.IMAGE ||
             (resolvedContentType == AdContentType.AUTO && UrlSanitizer.isLikelyImageUrl(validation.normalizedUrl))
 
+        WebViewSecurityConfig.configureJavaScript(targetView, enableJavaScript = !shouldRenderAsImage)
+
         if (shouldRenderAsImage) {
             val safeClickUrl = adItem.clickUrl?.let { rawClick ->
                 (UrlSanitizer.validate(rawClick, config) as? UrlValidationResult.Valid)?.normalizedUrl
@@ -121,6 +124,8 @@ internal class HardenedWebViewController(
         if (validation is UrlValidationResult.Valid &&
             !UrlSanitizer.isBlockedDownload(validation.normalizedUrl, null)
         ) {
+            val isImage = UrlSanitizer.isLikelyImageUrl(validation.normalizedUrl)
+            WebViewSecurityConfig.configureJavaScript(targetView, enableJavaScript = !isImage)
             targetView.loadUrl(validation.normalizedUrl)
         }
     }
@@ -146,7 +151,7 @@ internal class HardenedWebViewController(
         target.onPause()
         target.setDownloadListener(null)
         target.webChromeClient = null
-        target.webViewClient = WebViewClient()
+        target.webViewClient = TeardownWebViewClient
         (target.parent as? ViewGroup)?.removeView(target)
         target.removeAllViews()
         target.destroy()
@@ -167,5 +172,12 @@ internal class HardenedWebViewController(
     private fun cancelTimeout() {
         timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
         timeoutRunnable = null
+    }
+
+    private object TeardownWebViewClient : WebViewClient() {
+        override fun onRenderProcessGone(
+            view: WebView,
+            detail: RenderProcessGoneDetail
+        ): Boolean = true
     }
 }

@@ -227,6 +227,7 @@ internal class CountdownCloseView(context: Context) : View(context) {
     }
 
     override fun onDetachedFromWindow() {
+        animate().cancel()
         shakeAnimator?.cancel()
         shakeAnimator = null
         super.onDetachedFromWindow()

@@ -239,7 +239,7 @@
             <div class="showcase-meta">
               <span class="showcase-tag">Dashboard • :app Sample</span>
               <h3 class="showcase-title">URL Ads Playground Dashboard</h3>
-              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), sanitized pool counter, 8 interactive QA presets, and runtime controls.</p>
+              <p class="showcase-caption">Live SDK state badge (<code>IDLE</code> / <code>READY</code> / <code>CAPPED</code>), sanitized pool counter, 9 interactive QA presets, and runtime controls.</p>
             </div>
             <details class="snippet-disclosure">
               <summary>View matching Kotlin snippet</summary>
@@ -407,9 +407,9 @@ UrlAdsSdk.initialize(applicationContext) {
               </div>
             </button>
             <div class="showcase-meta">
-              <span class="showcase-tag">Social &amp; Creator (5 Platforms)</span>
+              <span class="showcase-tag">Social &amp; Creator (6 Platforms)</span>
               <h3 class="showcase-title">Social &amp; Creator Promo Card</h3>
-              <p class="showcase-caption">Supports YouTube videos/channels, TikTok accounts, Instagram, X, and Lynk.id with automatic <code>@handle</code> extraction and OpenGraph artwork.</p>
+              <p class="showcase-caption">Supports YouTube videos/channels, TikTok accounts, Instagram, X, Lynk.id, and Tokopedia stores with automatic <code>@handle</code> extraction and OpenGraph artwork.</p>
             </div>
             <details class="snippet-disclosure">
               <summary>View matching Kotlin snippet</summary>
@@ -797,7 +797,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
           <!-- Family 1: Shopee / TikTok Shop -->
           <div class="variant-card">
             <div class="variant-head">
-              <h3>Shopee &amp; TikTok Shop</h3>
+              <h3>Shopee, Tokopedia &amp; TikTok Shop</h3>
               <span class="pill-mini">3 Editorial + 2 Playable</span>
             </div>
             <p class="variant-sublabel">Editorial (3)</p>
@@ -892,7 +892,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
               </li>
               <li>
                 <div class="variant-name-row"><code>CREATOR_SHOWCASE_SHEET</code></div>
-                Bottom-sheet creator showcase supporting YouTube, TikTok, Instagram, X, and Lynk.id.
+                Bottom-sheet creator showcase supporting YouTube, TikTok, Instagram, X, Lynk.id, and Tokopedia stores.
               </li>
             </ul>
             <p class="variant-sublabel">Playable Mini-Games (2)</p>
@@ -1265,9 +1265,9 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
           </div>
         </div>
 
-        <!-- Group 3: AffiliatePlatform (9 Enum Entries + Helpers) -->
+        <!-- Group 3: AffiliatePlatform (12 Enum Entries + Helpers) -->
         <div id="api-platforms" class="api-group-block" data-api-group="platforms" style="scroll-margin-top: 76px;">
-          <h3><code>AffiliatePlatform</code> (9 Enum Entries + Helpers)</h3>
+          <h3><code>AffiliatePlatform</code> (12 Enum Entries + Helpers)</h3>
           <div class="table-scroll">
             <table class="data-table">
               <thead>
@@ -1319,6 +1319,21 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                   <td><code>lynk.id</code>, <code>cdn.lynk.id</code>, <code>assets.lynk.id</code>, <code>cdn.lynkid.my.id</code></td>
                 </tr>
                 <tr>
+                  <td class="mono-cell"><code>TOKOPEDIA</code></td>
+                  <td><code>TOKOPEDIA</code> • "Beli di Tokopedia"</td>
+                  <td><code>tokopedia.com</code>, <code>tokopedia.link</code>, <code>images.tokopedia.net</code> (product links)</td>
+                </tr>
+                <tr>
+                  <td class="mono-cell"><code>TOKOPEDIA_STORE</code></td>
+                  <td><code>TOKO TOKOPEDIA</code> • "Kunjungi Toko"</td>
+                  <td><code>tokopedia.com</code>, <code>tokopedia.link</code>, <code>images.tokopedia.net</code> (store <code>/{store}</code> URLs)</td>
+                </tr>
+                <tr>
+                  <td class="mono-cell"><code>TIKTOK_PRODUCT</code></td>
+                  <td><code>TIKTOK SHOP</code> • "Lihat di TikTok Shop"</td>
+                  <td><code>tiktok.com</code>, <code>shop-id.tokopedia.com</code>, <code>vt.tokopedia.com</code>, <code>ibyteimg.com</code> (<code>/pdp/…</code> and <code>/view/product/…</code> URLs)</td>
+                </tr>
+                <tr>
                   <td class="mono-cell"><code>OTHER</code></td>
                   <td><code>PRODUK PILIHAN</code> • "Lihat Produk"</td>
                   <td>Fallback partner platform (<code>defaultDomains = emptySet()</code>).</td>
@@ -1326,7 +1341,7 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <tr>
                   <td class="mono-cell"><code>ALL_DOMAINS</code> &amp; Helpers</td>
                   <td>Static companion utilities</td>
-                  <td><code>AffiliatePlatform.ALL_DOMAINS</code> (combined set of all 8 platform domains), <code>detect(url)</code>, <code>extractHandle(url)</code>, <code>extractYouTubeVideoId(url)</code>, <code>isYouTubeChannelUrl(url)</code>.</td>
+                  <td><code>AffiliatePlatform.ALL_DOMAINS</code> (combined set of all 11 platform domains), <code>detect(url)</code>, <code>extractHandle(url)</code>, <code>extractYouTubeVideoId(url)</code>, <code>isYouTubeChannelUrl(url)</code>.</td>
                 </tr>
               </tbody>
             </table>

@@ -83,7 +83,7 @@ internal class ScratchRevealOverlayView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (w <= 0 || h <= 0) return
+        if (unlocked || w <= 0 || h <= 0) return
         recycleFoil()
         val bmp = createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -361,6 +361,11 @@ internal class MiniRhythmTilesView @JvmOverloads constructor(
     fun release() {
         laneTiles.forEach { it.animate().cancel() }
     }
+
+    override fun onDetachedFromWindow() {
+        release()
+        super.onDetachedFromWindow()
+    }
 }
 
 /**
@@ -487,7 +492,8 @@ internal class InteractiveSwipeDeckView @JvmOverloads constructor(
             .alpha(0.35f)
             .setDuration(130L)
             .withEndAction {
-                frontImage.setImageBitmap(bitmaps[currentIndex])
+                val nextBitmap = bitmaps.getOrNull(currentIndex) ?: return@withEndAction
+                frontImage.setImageBitmap(nextBitmap)
                 frontCard.translationX = -slideOut * 0.5f
                 frontCard.rotation = 0f
                 frontCard.animate()
@@ -538,7 +544,13 @@ internal class InteractiveSwipeDeckView @JvmOverloads constructor(
 
     fun release() {
         frontCard.animate().cancel()
+        frontImage.setImageDrawable(null)
         bitmaps.clear()
+    }
+
+    override fun onDetachedFromWindow() {
+        release()
+        super.onDetachedFromWindow()
     }
 }
 
@@ -606,6 +618,11 @@ internal class ReactionBurstCanvasView @JvmOverloads constructor(
 
     private fun spawnBurst(x: Float, y: Float) {
         val count = 5
+        val overflow = (particles.size + count) - MAX_PARTICLES
+        if (overflow > 0) {
+            val toDrop = minOf(overflow, particles.size)
+            repeat(toDrop) { particles.removeAt(0) }
+        }
         for (i in 0 until count) {
             particles.add(
                 Particle(
@@ -666,5 +683,9 @@ internal class ReactionBurstCanvasView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         release()
         super.onDetachedFromWindow()
+    }
+
+    private companion object {
+        const val MAX_PARTICLES = 60
     }
 }

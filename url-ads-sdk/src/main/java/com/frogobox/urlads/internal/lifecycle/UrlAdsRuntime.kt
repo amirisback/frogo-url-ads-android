@@ -4,29 +4,33 @@ import android.content.Context
 import com.frogobox.urlads.internal.engine.AdRotationEngine
 import com.frogobox.urlads.internal.engine.FrequencyCapManager
 import com.frogobox.urlads.internal.engine.HttpPreflightProber
+import com.frogobox.urlads.internal.engine.OpenGraphMetadataFetcher
 import com.frogobox.urlads.internal.engine.SystemElapsedClock
 import com.frogobox.urlads.internal.engine.UrlPreflightProber
 import com.frogobox.urlads.internal.security.UrlAdsLogger
 import com.frogobox.urlads.internal.security.UrlSanitizer
+import com.frogobox.urlads.internal.ui.SafeImageLoader
 import com.frogobox.urlads.model.UrlAdItem
 import com.frogobox.urlads.model.UrlAdsConfig
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Internal process-wide runtime container owned by [com.frogobox.urlads.api.UrlAdsSdk].
- * Retains only `applicationContext` (never an Activity) and thread-safe state.
+ * Retains no Activity or Context references and exposes atomic config/pool snapshots.
  */
 internal object UrlAdsRuntime {
 
-    private val initializedFlag = AtomicBoolean(false)
-    private val appContextRef = AtomicReference<Context?>(null)
-    private val configRef = AtomicReference<UrlAdsConfig?>(null)
-    private val sanitizedPoolRef = AtomicReference<List<UrlAdItem>>(emptyList())
+    internal data class RuntimeState(
+        val config: UrlAdsConfig,
+        val sanitizedPool: List<UrlAdItem>
+    )
+
+    private val stateLock = Any()
+    private val stateRef = AtomicReference<RuntimeState?>(null)
 
     val rotationEngine = AdRotationEngine()
     val frequencyCapManager = FrequencyCapManager(SystemElapsedClock)
@@ -37,36 +41,26 @@ internal object UrlAdsRuntime {
 
     val backgroundExecutor: ExecutorService = Executors.newFixedThreadPool(
         2,
-        object : ThreadFactory {
-            private val threadIndex = AtomicInteger(1)
-            override fun newThread(r: Runnable): Thread =
-                Thread(r, "url-ads-preflight-${threadIndex.getAndIncrement()}").apply {
-                    isDaemon = true
-                }
-        }
+        createDaemonThreadFactory("url-ads-preflight-")
     )
 
     val mediaExecutor: ExecutorService = Executors.newFixedThreadPool(
         2,
-        object : ThreadFactory {
-            private val threadIndex = AtomicInteger(1)
-            override fun newThread(r: Runnable): Thread =
-                Thread(r, "url-ads-media-${threadIndex.getAndIncrement()}").apply {
-                    isDaemon = true
-                }
-        }
+        createDaemonThreadFactory("url-ads-media-")
     )
 
     fun initialize(context: Context, config: UrlAdsConfig) {
-        val appContext = context.applicationContext ?: context
-        appContextRef.set(appContext)
-        configRef.set(config)
-        UrlAdsLogger.enabled = config.enableDebugLogging
-
-        val sanitized = UrlSanitizer.sanitizeItems(config.adSources, config)
-        sanitizedPoolRef.set(sanitized)
-        rotationEngine.reset()
-        initializedFlag.set(true)
+        // Resolve applicationContext to validate caller context without retaining any reference.
+        context.applicationContext
+        val sanitized = synchronized(stateLock) {
+            UrlAdsLogger.enabled = config.enableDebugLogging
+            val items = UrlSanitizer.sanitizeItems(config.adSources, config)
+            stateRef.set(RuntimeState(config = config, sanitizedPool = items))
+            rotationEngine.reset()
+            OpenGraphMetadataFetcher.clearCache()
+            SafeImageLoader.clearCache()
+            items
+        }
 
         UrlAdsLogger.d(
             "UrlAdsSdk initialized: ${sanitized.size}/${config.adSources.size} valid sources, " +
@@ -75,18 +69,23 @@ internal object UrlAdsRuntime {
         )
     }
 
-    fun isInitialized(): Boolean = initializedFlag.get()
+    fun isInitialized(): Boolean = stateRef.get() != null
 
-    fun currentConfig(): UrlAdsConfig? = configRef.get()
+    fun currentState(): RuntimeState? = stateRef.get()
 
-    fun currentSanitizedPool(): List<UrlAdItem> = sanitizedPoolRef.get()
+    fun currentConfig(): UrlAdsConfig? = stateRef.get()?.config
+
+    fun currentSanitizedPool(): List<UrlAdItem> = stateRef.get()?.sanitizedPool.orEmpty()
 
     fun updateSources(items: List<UrlAdItem>) {
-        val config = configRef.get() ?: return
-        val sanitized = UrlSanitizer.sanitizeItems(items, config)
-        sanitizedPoolRef.set(sanitized)
-        rotationEngine.reset()
-        UrlAdsLogger.d("Updated ad sources: ${sanitized.size}/${items.size} valid")
+        val sanitizedSize = synchronized(stateLock) {
+            val current = stateRef.get() ?: return
+            val sanitized = UrlSanitizer.sanitizeItems(items, current.config)
+            stateRef.set(current.copy(sanitizedPool = sanitized))
+            rotationEngine.reset()
+            sanitized.size
+        }
+        UrlAdsLogger.d("Updated ad sources: $sanitizedSize/${items.size} valid")
     }
 
     fun resetSessionFrequencyCap() {
@@ -94,14 +93,24 @@ internal object UrlAdsRuntime {
     }
 
     internal fun resetForTesting() {
-        initializedFlag.set(false)
-        appContextRef.set(null)
-        configRef.set(null)
-        sanitizedPoolRef.set(emptyList())
-        rotationEngine.reset()
-        frequencyCapManager.reset()
-        sessionRegistry.clearAll()
-        preflightProber = HttpPreflightProber(SystemElapsedClock)
-        UrlAdsLogger.enabled = false
+        synchronized(stateLock) {
+            stateRef.set(null)
+            rotationEngine.reset()
+            frequencyCapManager.reset()
+            sessionRegistry.clearAll()
+            OpenGraphMetadataFetcher.clearCache()
+            SafeImageLoader.clearCache()
+            preflightProber = HttpPreflightProber(SystemElapsedClock)
+            UrlAdsLogger.enabled = false
+        }
     }
+
+    private fun createDaemonThreadFactory(namePrefix: String): ThreadFactory =
+        object : ThreadFactory {
+            private val threadIndex = AtomicInteger(1)
+            override fun newThread(r: Runnable): Thread =
+                Thread(r, "$namePrefix${threadIndex.getAndIncrement()}").apply {
+                    isDaemon = true
+                }
+        }
 }

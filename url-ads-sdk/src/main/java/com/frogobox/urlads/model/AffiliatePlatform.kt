@@ -2,6 +2,7 @@ package com.frogobox.urlads.model
 
 import com.frogobox.urlads.internal.security.UrlSanitizer
 import java.net.URI
+import java.util.Collections
 import java.util.Locale
 
 /**
@@ -106,6 +107,40 @@ enum class AffiliatePlatform(
             "cdn.lynkid.my.id"
         )
     ),
+    /** Plain (non-affiliate) Tokopedia product link. */
+    TOKOPEDIA(
+        displayName = "Tokopedia",
+        badgeLabel = "TOKOPEDIA",
+        defaultCtaText = "Beli di Tokopedia",
+        defaultDomains = setOf(
+            "tokopedia.com",
+            "tokopedia.link",
+            "images.tokopedia.net"
+        )
+    ),
+    /** Tokopedia store page, e.g. `https://www.tokopedia.com/{store}`. */
+    TOKOPEDIA_STORE(
+        displayName = "Toko Tokopedia",
+        badgeLabel = "TOKO TOKOPEDIA",
+        defaultCtaText = "Kunjungi Toko",
+        defaultDomains = setOf(
+            "tokopedia.com",
+            "tokopedia.link",
+            "images.tokopedia.net"
+        )
+    ),
+    /** Plain (non-affiliate) TikTok Shop product link. Use [TIKTOK] for TikTok affiliate links. */
+    TIKTOK_PRODUCT(
+        displayName = "TikTok Shop",
+        badgeLabel = "TIKTOK SHOP",
+        defaultCtaText = "Lihat di TikTok Shop",
+        defaultDomains = setOf(
+            "tiktok.com",
+            "shop-id.tokopedia.com",
+            "vt.tokopedia.com",
+            "ibyteimg.com"
+        )
+    ),
     OTHER(
         displayName = "Partner",
         badgeLabel = "PRODUK PILIHAN",
@@ -113,12 +148,14 @@ enum class AffiliatePlatform(
         defaultDomains = emptySet()
     );
 
+    /** True for platforms promoting an account, channel, or store profile instead of a single product. */
     val isSocialOrCreator: Boolean
         get() = this == YOUTUBE ||
             this == TIKTOK_ACCOUNT ||
             this == INSTAGRAM ||
             this == X ||
-            this == LYNK_ID
+            this == LYNK_ID ||
+            this == TOKOPEDIA_STORE
 
     companion object {
         private val RESERVED_INSTAGRAM_SEGMENTS = setOf(
@@ -130,24 +167,41 @@ enum class AffiliatePlatform(
         private val RESERVED_LYNK_SEGMENTS = setOf(
             "login", "register", "signup", "pricing", "blog", "about", "privacy", "terms", "help", "faq"
         )
+        /** First path segments on tokopedia.com that are site sections rather than store names. */
+        private val RESERVED_TOKOPEDIA_SEGMENTS = setOf(
+            "about", "affiliate", "blog", "cart", "careers", "categories", "deals", "discovery", "feed",
+            "find", "help", "login", "now", "official-store", "order-list", "p", "play", "privacy", "promo",
+            "register", "rekomendasi", "s", "search", "terms", "top-up", "wishlist"
+        )
+        /** Second path segments that are tabs of a store page rather than product names. */
+        private val TOKOPEDIA_STORE_TABS = setOf("product", "review", "etalase", "info", "feed")
         private val YOUTUBE_VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
 
         /** Combined allowlist containing all supported marketplace, Play Store, and social/creator domains. */
         @JvmField
-        val ALL_DOMAINS: Set<String> = LinkedHashSet<String>().apply {
-            addAll(SHOPEE.defaultDomains)
-            addAll(TIKTOK.defaultDomains)
-            addAll(PLAY_STORE.defaultDomains)
-            addAll(YOUTUBE.defaultDomains)
-            addAll(TIKTOK_ACCOUNT.defaultDomains)
-            addAll(INSTAGRAM.defaultDomains)
-            addAll(X.defaultDomains)
-            addAll(LYNK_ID.defaultDomains)
-        }
+        val ALL_DOMAINS: Set<String> = Collections.unmodifiableSet(
+            LinkedHashSet<String>().apply {
+                addAll(SHOPEE.defaultDomains)
+                addAll(TIKTOK.defaultDomains)
+                addAll(PLAY_STORE.defaultDomains)
+                addAll(YOUTUBE.defaultDomains)
+                addAll(TIKTOK_ACCOUNT.defaultDomains)
+                addAll(INSTAGRAM.defaultDomains)
+                addAll(X.defaultDomains)
+                addAll(LYNK_ID.defaultDomains)
+                addAll(TOKOPEDIA.defaultDomains)
+                addAll(TOKOPEDIA_STORE.defaultDomains)
+                addAll(TIKTOK_PRODUCT.defaultDomains)
+            }
+        )
 
         /**
          * Detects the platform from [url] using strict dot-boundary host matching.
          * Lookalike domains such as `evil-shopee.co.id`, `evil-youtube.com`, or `not-lynk.id` return [OTHER].
+         *
+         * Short links (`vt.tiktok.com`, `vt.tokopedia.com`, `tokopedia.link`) hide their destination, so they
+         * resolve to [TIKTOK] or [TOKOPEDIA]. Set [AffiliateMetadata.platform] explicitly when a short link
+         * points to a store, a profile, or a non-affiliate TikTok product.
          */
         @JvmStatic
         fun detect(url: String?): AffiliatePlatform {
@@ -160,6 +214,8 @@ enum class AffiliatePlatform(
                 X.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> X
                 LYNK_ID.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> LYNK_ID
                 isTikTokProfileUrl(url, host) -> TIKTOK_ACCOUNT
+                isTikTokProductUrl(url, host) -> TIKTOK_PRODUCT
+                isTokopediaHost(host) -> if (extractTokopediaStoreSlug(url) != null) TOKOPEDIA_STORE else TOKOPEDIA
                 TIKTOK.defaultDomains.any { domain -> UrlSanitizer.matchesDomain(host, domain) } -> TIKTOK
                 else -> OTHER
             }
@@ -167,6 +223,7 @@ enum class AffiliatePlatform(
 
         /**
          * Extracts a displayable `@handle` from social/creator URLs when present.
+         * Tokopedia store URLs return the store name from the URL without an `@` prefix.
          */
         @JvmStatic
         fun extractHandle(url: String?, platform: AffiliatePlatform = detect(url)): String? {
@@ -201,6 +258,7 @@ enum class AffiliatePlatform(
                         null
                     }
                 }
+                TOKOPEDIA_STORE -> extractTokopediaStoreSlug(url)
                 else -> null
             }
         }
@@ -253,6 +311,42 @@ enum class AffiliatePlatform(
             if (host.startsWith("vt.") || host.startsWith("vm.") || host.startsWith("shop.")) return false
             val segments = extractPathSegments(url)
             return segments.size == 1 && segments[0].startsWith("@") && segments[0].length > 1
+        }
+
+        /** Matches `/view/product/{id}` and `/pdp/{slug}/{id}` paths, with or without a leading region segment. */
+        private fun isTikTokProductUrl(url: String, host: String): Boolean {
+            if (!UrlSanitizer.matchesDomain(host, "tiktok.com") &&
+                !UrlSanitizer.matchesDomain(host, "shop-id.tokopedia.com")
+            ) {
+                return false
+            }
+            val segments = extractPathSegments(url).map { it.lowercase(Locale.ROOT) }
+            if (segments.firstOrNull()?.startsWith("@") == true) return false
+            val pdpIndex = segments.indexOf("pdp")
+            val viewIndex = segments.indexOf("view")
+            return (pdpIndex in 0..1 && segments.size > pdpIndex + 1) ||
+                (viewIndex in 0..1 && segments.getOrNull(viewIndex + 1) == "product" && segments.size > viewIndex + 2)
+        }
+
+        /** Tokopedia marketplace hosts, excluding the TikTok Shop hosts served under tokopedia.com. */
+        private fun isTokopediaHost(host: String): Boolean {
+            if (UrlSanitizer.matchesDomain(host, "shop-id.tokopedia.com") ||
+                UrlSanitizer.matchesDomain(host, "vt.tokopedia.com")
+            ) {
+                return false
+            }
+            return UrlSanitizer.matchesDomain(host, "tokopedia.com") ||
+                UrlSanitizer.matchesDomain(host, "tokopedia.link")
+        }
+
+        private fun extractTokopediaStoreSlug(url: String): String? {
+            val host = UrlSanitizer.extractHost(url) ?: return null
+            if (host != "tokopedia.com" && host != "www.tokopedia.com" && host != "m.tokopedia.com") return null
+            val segments = extractPathSegments(url)
+            val slug = segments.firstOrNull() ?: return null
+            if (slug.lowercase(Locale.ROOT) in RESERVED_TOKOPEDIA_SEGMENTS) return null
+            val isStorePage = segments.size == 1 || segments[1].lowercase(Locale.ROOT) in TOKOPEDIA_STORE_TABS
+            return slug.takeIf { isStorePage }
         }
 
         private fun extractPathSegments(url: String): List<String> = try {

@@ -74,6 +74,19 @@ internal object AffiliateUiPrimitives {
     fun dpToPx(context: Context, dp: Float): Int =
         (dp * context.resources.displayMetrics.density + 0.5f).toInt()
 
+    fun resizeSquare(view: View, sizePx: Int) {
+        view.layoutParams = view.layoutParams?.apply {
+            width = sizePx
+            height = sizePx
+        }
+    }
+
+    fun setScrimHeight(scrim: View, heightPx: Int) {
+        scrim.layoutParams = (scrim.layoutParams as? FrameLayout.LayoutParams)?.apply {
+            height = heightPx
+        }
+    }
+
     fun resolvePalette(context: Context, platform: AffiliatePlatform): PlatformPalette =
         when (platform) {
             AffiliatePlatform.SHOPEE -> PlatformPalette(
@@ -86,7 +99,7 @@ internal object AffiliateUiPrimitives {
                 heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_shopee_hero_end)
             )
 
-            AffiliatePlatform.TIKTOK -> PlatformPalette(
+            AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_PRODUCT -> PlatformPalette(
                 accentColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_accent),
                 accentEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_accent_end),
                 accentPressedColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_pressed),
@@ -154,6 +167,16 @@ internal object AffiliateUiPrimitives {
                 ctaTextColor = ContextCompat.getColor(context, R.color.urlads_on_dark_primary),
                 heroStartColor = ContextCompat.getColor(context, R.color.urlads_affiliate_lynkid_hero_start),
                 heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_lynkid_hero_end)
+            )
+
+            AffiliatePlatform.TOKOPEDIA, AffiliatePlatform.TOKOPEDIA_STORE -> PlatformPalette(
+                accentColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_accent),
+                accentEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_accent_end),
+                accentPressedColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_pressed),
+                badgeBgColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_tint),
+                ctaTextColor = ContextCompat.getColor(context, R.color.urlads_on_dark_primary),
+                heroStartColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_hero_start),
+                heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_hero_end)
             )
 
             AffiliatePlatform.OTHER -> PlatformPalette(
@@ -230,12 +253,13 @@ internal object AffiliateUiPrimitives {
         val monogramTile = TextView(context).apply {
             text = when (platform) {
                 AffiliatePlatform.SHOPEE -> "S"
-                AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_ACCOUNT -> "♪"
+                AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_PRODUCT, AffiliatePlatform.TIKTOK_ACCOUNT -> "♪"
                 AffiliatePlatform.PLAY_STORE -> "▶"
                 AffiliatePlatform.YOUTUBE -> "▶"
                 AffiliatePlatform.INSTAGRAM -> "IG"
                 AffiliatePlatform.X -> "𝕏"
                 AffiliatePlatform.LYNK_ID -> "L"
+                AffiliatePlatform.TOKOPEDIA, AffiliatePlatform.TOKOPEDIA_STORE -> "T"
                 AffiliatePlatform.OTHER -> "★"
             }
             setTextColor(ContextCompat.getColor(context, R.color.urlads_on_dark_primary))
@@ -593,27 +617,6 @@ internal object AffiliateUiPrimitives {
             setOnClickListener { onClick() }
         }
     }
-
-    fun buildSolidCtaButton(
-        context: Context,
-        label: String,
-        bgColor: Int,
-        pressedColor: Int,
-        textColor: Int,
-        cornerRadiusDp: Float = 999f,
-        minHeightDp: Float = 54f,
-        onClick: () -> Unit
-    ): TextView = buildGradientCtaButton(
-        context = context,
-        label = label,
-        startColor = bgColor,
-        endColor = bgColor,
-        pressedColor = pressedColor,
-        textColor = textColor,
-        cornerRadiusDp = cornerRadiusDp,
-        minHeightDp = minHeightDp,
-        onClick = onClick
-    )
 
     fun buildPill(
         context: Context,

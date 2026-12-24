@@ -2,12 +2,14 @@ package com.frogobox.urlads.internal.engine
 
 import com.frogobox.urlads.internal.security.UrlSanitizer
 import com.frogobox.urlads.model.UrlAdsConfig
+import com.sun.net.httpserver.HttpServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.net.InetSocketAddress
 
 class OpenGraphMetadataFetcherTest {
 
@@ -232,5 +234,87 @@ class OpenGraphMetadataFetcherTest {
             ),
             thumbs
         )
+    }
+
+    @Test
+    fun rejectsLookalikePlayStoreAndScreenshotHosts() {
+        val html = """
+            <!doctype html>
+            <html><head>
+              <meta property="og:title" content="Fake App - Apps on Google Play">
+              <meta property="og:image" content="https://play-lh.googleusercontent.com/icon=s0">
+            </head><body>
+              <img src="https://play-lh.googleusercontent.com/legit_shot=w526" alt="Screenshot 1" itemprop="image" />
+              <img src="https://evil-play-lh.googleusercontent.com/spoof_shot=w526" alt="Screenshot 2" itemprop="image" />
+              <img src="https://attacker.com/play-lh.googleusercontent.com/fake.png" alt="Screenshot 3" itemprop="image" />
+            </body></html>
+        """.trimIndent()
+        val config = UrlAdsConfig.Builder().build()
+
+        val spoofedBaseMeta = OpenGraphMetadataFetcher.parseHeadHtml(
+            html = html,
+            baseUrl = "https://evil-play.google.com.attacker.com/store/apps/details?id=com.evil",
+            config = config
+        )
+        assertEquals("Fake App - Apps on Google Play", spoofedBaseMeta.title)
+        assertTrue(
+            "Lookalike Play Store host must not extract Play Store screenshots",
+            spoofedBaseMeta.screenshotUrls.isEmpty()
+        )
+
+        val realPlayMeta = OpenGraphMetadataFetcher.parseHeadHtml(
+            html = html,
+            baseUrl = "https://play.google.com/store/apps/details?id=com.example",
+            config = config
+        )
+        assertEquals("Fake App", realPlayMeta.title)
+        assertEquals(
+            listOf("https://play-lh.googleusercontent.com/legit_shot=w526"),
+            realPlayMeta.screenshotUrls
+        )
+    }
+
+    @Test
+    fun isolatesOpenGraphCacheAcrossAllowedDomainPolicyChanges() {
+        OpenGraphMetadataFetcher.clearCacheForTesting()
+        val html = """
+            <!doctype html>
+            <html><head>
+              <meta property="og:title" content="Policy Isolation Test">
+              <meta property="og:image" content="https://cdn.external.example/banner.png">
+            </head><body></body></html>
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        try {
+            server.createContext("/card") { exchange ->
+                exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
+                exchange.sendResponseHeaders(200, html.size.toLong())
+                exchange.responseBody.use { it.write(html) }
+            }
+            server.start()
+
+            val url = "http://127.0.0.1:${server.address.port}/card"
+            val openConfig = UrlAdsConfig.Builder()
+                .allowHttp(true)
+                .build()
+            val restrictedConfig = UrlAdsConfig.Builder()
+                .allowHttp(true)
+                .allowedDomains(setOf("127.0.0.1"))
+                .build()
+
+            val unrestricted = OpenGraphMetadataFetcher.fetch(url, openConfig)
+            assertEquals("https://cdn.external.example/banner.png", unrestricted?.imageUrl)
+
+            val restricted = OpenGraphMetadataFetcher.fetch(url, restrictedConfig)
+            assertEquals("Policy Isolation Test", restricted?.title)
+            assertNull(
+                "Cached image from unrestricted policy must not leak under restricted allowedDomains",
+                restricted?.imageUrl
+            )
+        } finally {
+            server.stop(0)
+            OpenGraphMetadataFetcher.clearCacheForTesting()
+        }
     }
 }
