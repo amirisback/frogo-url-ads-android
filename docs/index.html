@@ -822,8 +822,8 @@ interstitial.load(<span class="tok-kw">new</span> <span class="tok-type">SimpleU
                 <td>The call joins the running load, and both callbacks get the same result.</td>
               </tr>
               <tr>
-                <td>The device is offline, or an affiliate link's host cannot be resolved</td>
-                <td>Tries the next ad, up to <code>maxFallbackAttempts</code>, then calls <code>onAdFailedToLoad</code>. The code is <code>NETWORK_UNAVAILABLE</code> when every attempt failed for that reason.</td>
+                <td>A web or image ad fails its network check, or an affiliate link's host cannot be resolved</td>
+                <td>Tries the next ad, up to <code>maxFallbackAttempts</code>, then calls <code>onAdFailedToLoad</code>. The code is <code>NETWORK_UNAVAILABLE</code> when every attempt failed because of the network. Affiliate cards get only a DNS lookup, so with a cached address a card can still load while the device is offline.</td>
               </tr>
               <tr>
                 <td>Android blocks the ad screen, for example because the app is in the background</td>

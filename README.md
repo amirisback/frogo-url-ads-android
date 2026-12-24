@@ -331,7 +331,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | Situation | What the SDK does |
 |---|---|
 | `load()` is called while another load is running | The call joins the running load, and both callbacks get the same result. |
-| The device is offline, or an affiliate link's host cannot be resolved | Tries the next ad, up to `maxFallbackAttempts`, then calls `onAdFailedToLoad`. The code is `NETWORK_UNAVAILABLE` when every attempt failed for that reason. |
+| A web or image ad fails its network check, or an affiliate link's host cannot be resolved | Tries the next ad, up to `maxFallbackAttempts`, then calls `onAdFailedToLoad`. The code is `NETWORK_UNAVAILABLE` when every attempt failed because of the network. Affiliate cards get only a DNS lookup, so with a cached address a card can still load while the device is offline. |
 | Android blocks the ad screen, for example because the app is in the background | `show()` gets no callback. Later `show()` calls return `ALREADY_SHOWING` for up to 60 seconds, then work again. Call `show()` only from a visible screen. |
 | The user taps an affiliate card outside its button | Nothing opens and `onAdClicked` is not called. Mini-games still react to taps, and links inside TikTok's player still open and count as clicks. |
 | The user taps the button on an affiliate card | Opens the external app or browser, unless the item sets its own `clickBehavior` or the global value is `CALLBACK_ONLY`. A global `IN_APP_WEBVIEW` does not apply to affiliate cards; set it on the item. |
