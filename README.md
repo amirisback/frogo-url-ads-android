@@ -2,7 +2,7 @@
 
 # Frogo URL Ads
 
-**Zero-tracking, security-hardened Android Interstitial Ads SDK driven by your own URLs — supporting hardened Web Pages, Direct Images, and 15 Native Affiliate Card variants.**
+**Zero-tracking, security-hardened Android Interstitial Ads SDK driven by your own URLs — supporting hardened Web Pages, Direct Images, 15 Native Affiliate Card variants, and TikTok videos in TikTok's official player.**
 
 [![GitHub Pages Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-1D4ED8?style=flat-square&logo=githubpages&logoColor=white)](https://amirisback.github.io/frogo-url-ads-android/)
 [![Version](https://img.shields.io/badge/Version-v1.0.0-0F172A?style=flat-square)](https://github.com/amirisback/frogo-url-ads-android/releases)
@@ -21,13 +21,13 @@
 
 ## Live Running Examples
 
-Real running captures from `:app` (**URL Ads Playground**) rendered on Android (`1080×2400`):
+Real running captures from `:app` (**URL Ads Playground**) rendered on Android (`1080×2400`). They were taken before the latest changes: the dashboard now also has a **Request & Show Ad** button, and YouTube cards now show only the title and images you supply.
 
 <table>
   <tr>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/01_playground_dashboard.png" width="210" alt="URL Ads Playground Dashboard" /><br />
-      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; 9 QA presets</sub>
+      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; QA presets</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/02_interstitial_web_page.png" width="210" alt="Web Page Interstitial" /><br />
@@ -41,7 +41,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   <tr>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/04_interstitial_shopee_affiliate.png" width="210" alt="Shopee Affiliate Card" /><br />
-      <sub><b>4. Shopee / TikTok Affiliate</b><br />5 native &amp; playable variants + CSV</sub>
+      <sub><b>4. Shopee / Tokopedia / TikTok Shop</b><br />5 native &amp; playable variants + CSV</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/05_interstitial_play_store.png" width="210" alt="Google Play Store Promo Card" /><br />
@@ -49,7 +49,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/06_interstitial_social_creator.png" width="210" alt="Social and Creator Promo Card" /><br />
-      <sub><b>6. Social &amp; Creator Card</b><br />YouTube, TikTok, IG, X, Lynk.id</sub>
+      <sub><b>6. Social &amp; Creator Card</b><br />YouTube, TikTok, IG, X, Lynk.id, Tokopedia stores</sub>
     </td>
   </tr>
 </table>
@@ -66,15 +66,20 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   - **Shopee, Tokopedia & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
   - **Google Play Store (5):** 3 editorial layouts (`AMBIENT_CENTER_ICON`, `PLAY_STORE_LISTING`, `EMERALD_ACCENT_CARD`) + 2 playable mini-games (`PLAYABLE_TAP_RHYTHM`, `PLAYABLE_TRY_SLIDER`).
   - **Social, Creator & Tokopedia Store (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
-- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`. YouTube, Tokopedia and TikTok pages are never read: supply `title`, `imageUrl` / `videoUrl`, or use a TikTok video link to play it in TikTok's official player.
+- **12 Supported Platforms:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), detected from the link, with automatic `@handle` extraction. `UrlAdItem.fromSharedText(...)` turns text copied from an app's share button into an ad.
+- **Artwork & Metadata:** Shopee, Google Play, Instagram, X, and Lynk.id cards fetch OpenGraph details in the background after `load()`. YouTube, Tokopedia, and TikTok pages are never read, so supply `title` and `imageUrl` / `videoUrl` yourself.
+- **TikTok Videos:** A full `tiktok.com/@user/video/{id}` link plays muted in TikTok's official Embed Player, next to the title, price, and button.
+- **Button-Only Clicks:** Affiliate cards open only from their button, so a tap that misses the close button is not counted as a click. Links inside TikTok's player also open and count as clicks.
 - **Zero-Dependency RFC-4180 CSV Import (`AffiliateCsvParser`):** Parses Shopee & TikTok Affiliate CSV exports directly into `UrlAdItem` entries while stripping private `Komisi` / `Commission` columns automatically.
 - **Web Page, Direct Image & Video Fallback:** Renders landing pages in a hardened `WebView`, frames `image/*` URLs on a `#0B0D12` dark stage without Glide/Coil, and handles `AdContentType.VIDEO` via WebView fallback in v1.0.0.
-- **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
-- **Security-First & Tiny Footprint:** Default HTTPS-only (`allowHttp = false`), dot-boundary `allowedDomains` / `blockedDomains`, zero `@JavascriptInterface`, Safe Browsing, strict SSL cancel, `hasGesture()` click gating, `filterTouchesWhenObscured = true`, `minSdk 24`, pure Android View core (`~358 KB` release AAR).
+- **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing, plus a host check for affiliate cards, with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
+- **Security-First & Tiny Footprint:** Default HTTPS-only (`allowHttp = false`), dot-boundary `allowedDomains` / `blockedDomains`, zero `@JavascriptInterface`, Safe Browsing, strict SSL cancel, `hasGesture()` click gating, `filterTouchesWhenObscured = true`, `minSdk 24`, pure Android View core (`~390 KB` release AAR).
 
 ---
 
 ## Installation (JitPack)
+
+> **Not released yet:** `1.0.0` has no tag or release on GitHub so far. The dependency below resolves only after it is published on the [releases page](https://github.com/amirisback/frogo-url-ads-android/releases).
 
 ### Kotlin DSL (`settings.gradle.kts` & `app/build.gradle.kts`)
 
@@ -321,6 +326,18 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 
 ---
 
+## Load, Show & Click Behavior
+
+| Situation | What the SDK does |
+|---|---|
+| `load()` is called while another load is running | The call joins the running load, and both callbacks get the same result. |
+| A web or image ad fails its network check, or an affiliate link's host cannot be resolved | Tries the next ad, up to `maxFallbackAttempts`, then calls `onAdFailedToLoad`. The code is `NETWORK_UNAVAILABLE` when every attempt failed because of the network. Affiliate cards get only a DNS lookup, so with a cached address a card can still load while the device is offline. |
+| Android blocks the ad screen, for example because the app is in the background | `show()` gets no callback. Later `show()` calls return `ALREADY_SHOWING` for up to 60 seconds, then work again. Call `show()` only from a visible screen. |
+| The user taps an affiliate card outside its button | Nothing opens and `onAdClicked` is not called. Mini-games still react to taps, and links inside TikTok's player still open and count as clicks. |
+| The user taps the button on an affiliate card | Opens the external app or browser, unless the item sets its own `clickBehavior` or the global value is `CALLBACK_ONLY`. A global `IN_APP_WEBVIEW` does not apply to affiliate cards; set it on the item. |
+
+---
+
 ## Configuration Summary (`UrlAdsConfig`)
 
 | Option | Default | Range / Behavior |
@@ -332,7 +349,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | `maxFallbackAttempts` | `2` | Clamped to `0..5`. Also applies to affiliate cards whose host cannot be resolved (for example, offline). Never retries an already-failed item in the same load cycle. |
 | `cooldownSeconds` | `0` | Coerced `>= 0`. Enforced via monotonic clock (`SystemClock.elapsedRealtime()`). |
 | `maxImpressionsPerSession` | `null` | Max impressions per app process session (`null` or `<= 0` = unlimited). |
-| `clickBehavior` | `EXTERNAL_BROWSER` | `EXTERNAL_BROWSER`, `IN_APP_WEBVIEW`, or `CALLBACK_ONLY`. |
+| `clickBehavior` | `EXTERNAL_BROWSER` | `EXTERNAL_BROWSER`, `IN_APP_WEBVIEW`, or `CALLBACK_ONLY`. Affiliate cards ignore a global `IN_APP_WEBVIEW`; set it per item. |
 | `allowHttp` | `false` | Strict HTTPS-only by default. Never enable `true` in production releases. |
 | `allowedDomains` | `emptySet()` | Dot-boundary allowlist enforced on initial URLs, redirect hops, and clicks (or use `AffiliatePlatform.ALL_DOMAINS`). |
 | `blockedDomains` | `emptySet()` | Denylist always taking precedence over `allowedDomains`. |
@@ -369,7 +386,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 
 ## Sample App (`:app` — URL Ads Playground)
 
-Run `:app` on a physical device or emulator to test all **9 built-in QA presets** and live controls:
+Run `:app` on a physical device or emulator to test all **9 built-in QA presets** and live controls. **Request & Show Ad** loads and shows an ad in one tap, and the URL field also accepts text copied from an app's share button.
 
 1. **`Shopee CSV (19)`** — Loads 19 real Shopee Affiliate rows via `AffiliateCsvParser` with 5 native & playable card variants.
 2. **`Play Store`** — Tests Google Play Store promo cards with live OpenGraph icon, description & screenshot prefetching.
