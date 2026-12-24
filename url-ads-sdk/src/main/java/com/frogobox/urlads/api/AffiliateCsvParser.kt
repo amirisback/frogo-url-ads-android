@@ -78,7 +78,10 @@ object AffiliateCsvParser {
             val chosenUrl = affiliateUrl ?: productUrl ?: continue
 
             val explicitPlatform = row.getNormalized(columns.platform)?.let(::parsePlatform)
-            val detectedPlatform = AffiliatePlatform.detect(chosenUrl)
+            val detectedPlatform = AffiliatePlatform.detect(chosenUrl).let { detected ->
+                // A TikTok product URL supplied in an affiliate-link column is an affiliate link
+                if (affiliateUrl != null && detected == AffiliatePlatform.TIKTOK_PRODUCT) AffiliatePlatform.TIKTOK else detected
+            }
             val platform = when {
                 explicitPlatform != null -> explicitPlatform
                 detectedPlatform != AffiliatePlatform.OTHER -> detectedPlatform
@@ -147,7 +150,11 @@ object AffiliateCsvParser {
             value.contains("shopee") -> AffiliatePlatform.SHOPEE
             value.contains("akun tiktok") || value.contains("tiktok account") || value.contains("tiktok profile") ->
                 AffiliatePlatform.TIKTOK_ACCOUNT
-            value.contains("tiktok") || value.contains("tokopedia") -> AffiliatePlatform.TIKTOK
+            value.contains("produk tiktok") || value.contains("tiktok product") -> AffiliatePlatform.TIKTOK_PRODUCT
+            value.contains("tiktok") -> AffiliatePlatform.TIKTOK
+            value.contains("toko tokopedia") || value.contains("tokopedia store") || value.contains("tokopedia shop") ->
+                AffiliatePlatform.TOKOPEDIA_STORE
+            value.contains("tokopedia") -> AffiliatePlatform.TOKOPEDIA
             value.contains("play store") || value.contains("playstore") || value.contains("google play") ->
                 AffiliatePlatform.PLAY_STORE
             value.contains("youtube") || value.contains("youtu.be") -> AffiliatePlatform.YOUTUBE

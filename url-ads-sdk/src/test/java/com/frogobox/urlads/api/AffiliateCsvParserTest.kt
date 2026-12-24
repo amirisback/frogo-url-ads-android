@@ -151,6 +151,71 @@ class AffiliateCsvParserTest {
     }
 
     @Test
+    fun detectsTokopediaAndTikTokLinkTypes() {
+        val expected = mapOf(
+            "https://www.tokopedia.com/tokosaya/kaos-polos-hitam?extParam=x" to AffiliatePlatform.TOKOPEDIA,
+            "https://www.tokopedia.com" to AffiliatePlatform.TOKOPEDIA,
+            "https://www.tokopedia.com/find/kaos-polos" to AffiliatePlatform.TOKOPEDIA,
+            "https://www.tokopedia.com/promo" to AffiliatePlatform.TOKOPEDIA,
+            "https://tokopedia.link/abc123" to AffiliatePlatform.TOKOPEDIA,
+            "https://tk.tokopedia.com/ZSabc/" to AffiliatePlatform.TOKOPEDIA,
+            "https://www.tokopedia.com/tokosaya" to AffiliatePlatform.TOKOPEDIA_STORE,
+            "https://tokopedia.com/tokosaya/" to AffiliatePlatform.TOKOPEDIA_STORE,
+            "https://www.tokopedia.com/tokosaya/product" to AffiliatePlatform.TOKOPEDIA_STORE,
+            "https://www.tiktok.com/@tokosaya" to AffiliatePlatform.TIKTOK_ACCOUNT,
+            "https://shop-id.tokopedia.com/pdp/kaos-polos/1729590987281763136" to AffiliatePlatform.TIKTOK_PRODUCT,
+            "https://shop.tiktok.com/view/product/1729590987281763136" to AffiliatePlatform.TIKTOK_PRODUCT,
+            "https://shop.tiktok.com/us/pdp/t-shirt/1729590987281763136" to AffiliatePlatform.TIKTOK_PRODUCT,
+            "https://www.tiktok.com/view/product/1729590987281763136" to AffiliatePlatform.TIKTOK_PRODUCT,
+            "https://www.tiktok.com/@pdp/video/1" to AffiliatePlatform.TIKTOK,
+            "https://vt.tiktok.com/ZSabc/" to AffiliatePlatform.TIKTOK,
+            "https://vt.tokopedia.com/ZSabc/" to AffiliatePlatform.TIKTOK,
+            "https://evil-tokopedia.com/tokosaya" to AffiliatePlatform.OTHER,
+            "https://tokopedia.com.evil.com/tokosaya" to AffiliatePlatform.OTHER
+        )
+        expected.forEach { (url, platform) ->
+            assertEquals(url, platform, AffiliatePlatform.detect(url))
+        }
+
+        assertEquals("tokosaya", AffiliatePlatform.extractHandle("https://www.tokopedia.com/tokosaya"))
+        assertNull(AffiliatePlatform.extractHandle("https://www.tokopedia.com/tokosaya/kaos-polos-hitam"))
+        assertTrue(AffiliatePlatform.ALL_DOMAINS.containsAll(AffiliatePlatform.TOKOPEDIA.defaultDomains))
+        assertTrue(AffiliatePlatform.ALL_DOMAINS.containsAll(AffiliatePlatform.TIKTOK_PRODUCT.defaultDomains))
+    }
+
+    @Test
+    fun parsesCsvRowsForTokopediaAndTikTokLinkTypes() {
+        val csv = """
+            ID Produk,Nama Produk,Platform,Link Produk,Link Affiliate
+            1,Kaos,,https://www.tokopedia.com/tokosaya/kaos-polos,
+            2,Toko Saya,,https://www.tokopedia.com/tokosaya,
+            3,Toko Shortlink,Toko Tokopedia,https://tokopedia.link/abc123,
+            4,Kaos TikTok,,https://shop-id.tokopedia.com/pdp/kaos/123,
+            5,Kaos Shortlink,Produk TikTok,https://vt.tiktok.com/ZSabc/,
+            6,Kaos Affiliate,,,https://shop-id.tokopedia.com/pdp/kaos/123
+            7,Kaos Tokopedia,Tokopedia,https://tokopedia.link/abc123,
+        """.trimIndent()
+
+        val items = AffiliateCsvParser.parse(csv)
+        assertEquals(
+            listOf(
+                AffiliatePlatform.TOKOPEDIA,
+                AffiliatePlatform.TOKOPEDIA_STORE,
+                AffiliatePlatform.TOKOPEDIA_STORE,
+                AffiliatePlatform.TIKTOK_PRODUCT,
+                AffiliatePlatform.TIKTOK_PRODUCT,
+                AffiliatePlatform.TIKTOK,
+                AffiliatePlatform.TOKOPEDIA
+            ),
+            items.map { it.affiliate?.platform }
+        )
+        assertEquals("Beli di Tokopedia", items[0].ctaText)
+        assertEquals("Kunjungi Toko", items[1].ctaText)
+        assertEquals("Lihat di TikTok Shop", items[3].ctaText)
+        assertEquals("Beli di TikTok Shop", items[5].ctaText)
+    }
+
+    @Test
     fun parsesPlayStoreCsvRowAndFormatsFreePrice() {
         val csv = """
             ID Produk,Nama Produk,Harga,Platform,Link Produk

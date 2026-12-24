@@ -86,7 +86,7 @@ internal object AffiliateUiPrimitives {
                 heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_shopee_hero_end)
             )
 
-            AffiliatePlatform.TIKTOK -> PlatformPalette(
+            AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_PRODUCT -> PlatformPalette(
                 accentColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_accent),
                 accentEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_accent_end),
                 accentPressedColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tiktok_pressed),
@@ -154,6 +154,16 @@ internal object AffiliateUiPrimitives {
                 ctaTextColor = ContextCompat.getColor(context, R.color.urlads_on_dark_primary),
                 heroStartColor = ContextCompat.getColor(context, R.color.urlads_affiliate_lynkid_hero_start),
                 heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_lynkid_hero_end)
+            )
+
+            AffiliatePlatform.TOKOPEDIA, AffiliatePlatform.TOKOPEDIA_STORE -> PlatformPalette(
+                accentColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_accent),
+                accentEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_accent_end),
+                accentPressedColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_pressed),
+                badgeBgColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_tint),
+                ctaTextColor = ContextCompat.getColor(context, R.color.urlads_on_dark_primary),
+                heroStartColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_hero_start),
+                heroEndColor = ContextCompat.getColor(context, R.color.urlads_affiliate_tokopedia_hero_end)
             )
 
             AffiliatePlatform.OTHER -> PlatformPalette(
@@ -230,12 +240,13 @@ internal object AffiliateUiPrimitives {
         val monogramTile = TextView(context).apply {
             text = when (platform) {
                 AffiliatePlatform.SHOPEE -> "S"
-                AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_ACCOUNT -> "♪"
+                AffiliatePlatform.TIKTOK, AffiliatePlatform.TIKTOK_PRODUCT, AffiliatePlatform.TIKTOK_ACCOUNT -> "♪"
                 AffiliatePlatform.PLAY_STORE -> "▶"
                 AffiliatePlatform.YOUTUBE -> "▶"
                 AffiliatePlatform.INSTAGRAM -> "IG"
                 AffiliatePlatform.X -> "𝕏"
                 AffiliatePlatform.LYNK_ID -> "L"
+                AffiliatePlatform.TOKOPEDIA, AffiliatePlatform.TOKOPEDIA_STORE -> "T"
                 AffiliatePlatform.OTHER -> "★"
             }
             setTextColor(ContextCompat.getColor(context, R.color.urlads_on_dark_primary))

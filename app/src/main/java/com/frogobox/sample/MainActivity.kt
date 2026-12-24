@@ -268,6 +268,70 @@ private fun presetAffiliateMix(context: Context): List<UrlAdItem> {
     return shopeeItems + tiktokSample + presetPlayStore()
 }
 
+/** One sample per link type. Replace the URLs with your own product, store, profile, and affiliate links. */
+private fun presetTokopediaTikTok(): List<UrlAdItem> = listOf(
+    UrlAdItem(
+        id = "tokopedia_product_sample",
+        url = "https://www.tokopedia.com",
+        title = "Contoh Produk Tokopedia (ganti dengan link produk Anda)",
+        clickUrl = "https://www.tokopedia.com",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.TOKOPEDIA,
+            price = "49,9RB",
+            soldCount = "2RB+",
+            shopName = "Toko Demo"
+        )
+    ),
+    UrlAdItem(
+        id = "tokopedia_store_sample",
+        url = "https://www.tokopedia.com/samsung-digital",
+        title = "Contoh Toko Tokopedia",
+        clickUrl = "https://www.tokopedia.com/samsung-digital",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.TOKOPEDIA_STORE)
+    ),
+    UrlAdItem(
+        id = "tiktok_profile_sample",
+        url = "https://www.tiktok.com/@tiktok",
+        title = "TikTok Official",
+        clickUrl = "https://www.tiktok.com/@tiktok",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(platform = AffiliatePlatform.TIKTOK_ACCOUNT)
+    ),
+    UrlAdItem(
+        id = "tiktok_product_sample",
+        url = "https://shop-id.tokopedia.com",
+        title = "Contoh Produk TikTok Shop (ganti dengan link produk Anda)",
+        clickUrl = "https://shop-id.tokopedia.com",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.TIKTOK_PRODUCT,
+            price = "49,9RB",
+            soldCount = "2RB+",
+            shopName = "TikTok Shop Demo"
+        )
+    ),
+    UrlAdItem(
+        id = "tiktok_affiliate_sample",
+        url = "https://shop-id.tokopedia.com",
+        title = "Contoh Affiliate TikTok (ganti dengan link vt.tiktok.com Anda)",
+        clickUrl = "https://shop-id.tokopedia.com",
+        contentType = AdContentType.AFFILIATE_CARD,
+        clickBehavior = ClickBehavior.EXTERNAL_BROWSER,
+        affiliate = AffiliateMetadata(
+            platform = AffiliatePlatform.TIKTOK,
+            price = "49,9RB",
+            soldCount = "2RB+",
+            shopName = "TikTok Shop Demo"
+        )
+    )
+)
+
 private fun presetWebValid(): List<UrlAdItem> = listOf(
     UrlAdItem(
         id = "web-example",
@@ -726,6 +790,16 @@ fun UrlAdsPlaygroundScreen() {
                                     applyConfiguration("Preset: Affiliate Mix")
                                 },
                                 label = { Text("Affiliate Mix") }
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    sourceItems.clear()
+                                    sourceItems.addAll(presetTokopediaTikTok())
+                                    allowedDomainsInput = AffiliatePlatform.ALL_DOMAINS.joinToString(", ")
+                                    applyConfiguration("Preset: Tokopedia & TikTok (${sourceItems.size})")
+                                },
+                                label = { Text("Tokopedia & TikTok (5)") }
                             )
                             FilterChip(
                                 selected = false,

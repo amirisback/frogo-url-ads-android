@@ -39,8 +39,9 @@ internal object SocialCreatorVariantRenderer {
         val isYouTubeVideo = platform == AffiliatePlatform.YOUTUBE &&
             AffiliatePlatform.extractYouTubeVideoId(resolvedUrl) != null
         val isVideoPlatform = platform == AffiliatePlatform.YOUTUBE || platform == AffiliatePlatform.TIKTOK_ACCOUNT
+        val isStore = platform == AffiliatePlatform.TOKOPEDIA_STORE
         val handle = AffiliatePlatform.extractHandle(resolvedUrl, platform)
-            ?: data.shopText?.let { if (it.startsWith("@")) it else "@$it" }
+            ?: data.shopText?.let { if (isStore || it.startsWith("@")) it else "@$it" }
 
         val white = ContextCompat.getColor(context, R.color.urlads_on_dark_primary)
         val glassSurface = ContextCompat.getColor(context, R.color.urlads_affiliate_glass_surface)
@@ -54,7 +55,7 @@ internal object SocialCreatorVariantRenderer {
         val monogramBg = resolveMonogramBg(context, platform, data.palette)
         val tagLabel = resolveTagLabel(context, platform, isYouTubeVideo)
         val defaultBio = resolveDefaultBio(context, platform)
-        val resolvedTitle = data.initialTitle ?: handle ?: platform.displayName
+        val resolvedTitle = data.initialTitle ?: data.shopText?.takeIf { isStore } ?: handle ?: platform.displayName
 
         // Layered atmospheric halos so creator screens stay lively even without remote background posts
         container.addView(
@@ -1097,6 +1098,7 @@ internal object SocialCreatorVariantRenderer {
         AffiliatePlatform.INSTAGRAM -> "IG"
         AffiliatePlatform.X -> "𝕏"
         AffiliatePlatform.LYNK_ID -> "L"
+        AffiliatePlatform.TOKOPEDIA_STORE -> "T"
         else -> "★"
     }
 
@@ -1138,6 +1140,7 @@ internal object SocialCreatorVariantRenderer {
         AffiliatePlatform.INSTAGRAM -> context.getString(R.string.urlads_social_default_bio_instagram)
         AffiliatePlatform.X -> context.getString(R.string.urlads_social_default_bio_x)
         AffiliatePlatform.LYNK_ID -> context.getString(R.string.urlads_social_default_bio_lynkid)
+        AffiliatePlatform.TOKOPEDIA_STORE -> context.getString(R.string.urlads_social_default_bio_tokopedia_store)
         else -> context.getString(R.string.urlads_affiliate_default_title)
     }
 

@@ -27,7 +27,7 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
   <tr>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/01_playground_dashboard.png" width="210" alt="URL Ads Playground Dashboard" /><br />
-      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; 8 QA presets</sub>
+      <sub><b>1. Playground Dashboard</b><br />Live state controls &amp; 9 QA presets</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/02_interstitial_web_page.png" width="210" alt="Web Page Interstitial" /><br />
@@ -63,10 +63,10 @@ Real running captures from `:app` (**URL Ads Playground**) rendered on Android (
 - **Zero Ad-Server Dependency:** Supply URLs from static lists, CSV exports, Firebase Remote Config, Firestore, or your own backend API and swap them atomically at runtime (`UrlAdsSdk.updateSources` / `updateUrls`).
 - **AdMob-Like Lifecycle:** Familiar `UrlAdsSdk.initialize(...)` -> `UrlInterstitialAd.load(...)` -> `isReady` -> `show(activity, callback)` -> `destroy()` ergonomics for **Kotlin**, **Jetpack Compose**, and **Java**.
 - **Native Affiliate Cards (15 Non-Repeating Variants across 3 Families):**
-  - **Shopee & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
+  - **Shopee, Tokopedia & TikTok Shop (5):** 3 editorial layouts (`FULLBLEED_SCRIM`, `FLOATING_GLASS_CARD`, `SPLIT_DOCK_COMPACT`) + 2 playable mini-games (`PLAYABLE_SCRATCH_REVEAL`, `PLAYABLE_GIFT_PICKER`).
   - **Google Play Store (5):** 3 editorial layouts (`AMBIENT_CENTER_ICON`, `PLAY_STORE_LISTING`, `EMERALD_ACCENT_CARD`) + 2 playable mini-games (`PLAYABLE_TAP_RHYTHM`, `PLAYABLE_TRY_SLIDER`).
-  - **Social & Creator (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
-- **9 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`.
+  - **Social, Creator & Tokopedia Store (5):** 3 editorial layouts (`SPOTLIGHT_CREATOR_HERO`, `FLOATING_CREATOR_CARD`, `CREATOR_SHOWCASE_SHEET`) + 2 playable mini-games (`PLAYABLE_LIKE_BURST`, `PLAYABLE_QUIZ_POLL`).
+- **12 Supported Platforms & OpenGraph Prefetching:** `AffiliatePlatform` (`SHOPEE`, `TIKTOK`, `PLAY_STORE`, `YOUTUBE`, `TIKTOK_ACCOUNT`, `INSTAGRAM`, `X`, `LYNK_ID`, `TOKOPEDIA`, `TOKOPEDIA_STORE`, `TIKTOK_PRODUCT`, `OTHER` + `ALL_DOMAINS`), automatic `@handle` & YouTube video ID extraction, and background OpenGraph image/avatar/screenshot prefetching during `load()`.
 - **Zero-Dependency RFC-4180 CSV Import (`AffiliateCsvParser`):** Parses Shopee & TikTok Affiliate CSV exports directly into `UrlAdItem` entries while stripping private `Komisi` / `Commission` columns automatically.
 - **Web Page, Direct Image & Video Fallback:** Renders landing pages in a hardened `WebView`, frames `image/*` URLs on a `#0B0D12` dark stage without Glide/Coil, and handles `AdContentType.VIDEO` via WebView fallback in v1.0.0.
 - **Delivery Controls & Automatic Fallback:** `SEQUENTIAL`, `RANDOM`, and `WEIGHTED` rotation; HTTP preflight probing with `maxFallbackAttempts` (`0..5`); monotonic-clock `cooldownSeconds` and `maxImpressionsPerSession`.
@@ -246,6 +246,33 @@ interstitial.load(new SimpleUrlInterstitialListener() {
 </details>
 
 <details>
+<summary>Tokopedia &amp; TikTok Links (Product, Store, Profile, Affiliate)</summary>
+
+```kotlin
+// Full links are detected automatically and rendered as native cards
+UrlAdsSdk.updateUrls(
+    listOf(
+        "https://www.tokopedia.com/tokosaya/kaos-polos",      // TOKOPEDIA
+        "https://www.tokopedia.com/tokosaya",                 // TOKOPEDIA_STORE
+        "https://www.tiktok.com/@tokosaya",                   // TIKTOK_ACCOUNT
+        "https://shop-id.tokopedia.com/pdp/kaos-polos/12345", // TIKTOK_PRODUCT
+        "https://vt.tiktok.com/ZSxxxx/"                       // TIKTOK (affiliate)
+    )
+)
+
+// Short links hide their destination, so set the platform yourself when it is not the default
+UrlAdItem(
+    url = "https://tokopedia.link/xxxx",
+    title = "Toko Saya",
+    affiliate = AffiliateMetadata(platform = AffiliatePlatform.TOKOPEDIA_STORE)
+)
+```
+
+In CSV imports, the `Platform` column accepts `Tokopedia`, `Toko Tokopedia`, `Akun TikTok`, `Produk TikTok`, and `TikTok`.
+
+</details>
+
+<details>
 <summary>Shopee / TikTok Affiliate CSV Import &amp; Dynamic Remote Config</summary>
 
 ```kotlin
@@ -288,7 +315,7 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 | `blockedDomains` | `emptySet()` | Denylist always taking precedence over `allowedDomains`. |
 | `enableDebugLogging` | `false` | Logs query-redacted URLs to Logcat tag `UrlAdsSdk`. |
 
-> See the full searchable API reference (`UrlAdItem`, `AffiliateMetadata`, all 9 `AffiliatePlatform` entries, all 10 `UrlAdErrorCode` entries, and SDK methods) at **[amirisback.github.io/frogo-url-ads-android/#api-reference](https://amirisback.github.io/frogo-url-ads-android/#api-reference)**.
+> See the full searchable API reference (`UrlAdItem`, `AffiliateMetadata`, all 12 `AffiliatePlatform` entries, all 10 `UrlAdErrorCode` entries, and SDK methods) at **[amirisback.github.io/frogo-url-ads-android/#api-reference](https://amirisback.github.io/frogo-url-ads-android/#api-reference)**.
 
 ---
 
@@ -319,16 +346,17 @@ UrlAdsSdk.updateSources(remoteStructuredItems)
 
 ## Sample App (`:app` — URL Ads Playground)
 
-Run `:app` on a physical device or emulator to test all **8 built-in QA presets** and live controls:
+Run `:app` on a physical device or emulator to test all **9 built-in QA presets** and live controls:
 
 1. **`Shopee CSV (19)`** — Loads 19 real Shopee Affiliate rows via `AffiliateCsvParser` with 5 native & playable card variants.
 2. **`Play Store`** — Tests Google Play Store promo cards with live OpenGraph icon, description & screenshot prefetching.
 3. **`Social & Creator (6)`** — Cycles YouTube video/channel, TikTok account, Instagram, X, and Lynk.id cards.
 4. **`Affiliate Mix`** — Combines Shopee, TikTok Shop, and Google Play Store native cards in one pool.
-5. **`Web Valid (3)`** — Tests hardened `WebView` interstitial rendering across 3 HTTPS pages.
-6. **`Hybrid Image`** — Tests direct `AdContentType.IMAGE` dark-stage creative + web companion.
-7. **`Fallback 404`** — Verifies automatic HTTP preflight failover from a 404 URL to a healthy fallback page.
-8. **`Security Mix`** — Proves automatic sanitization dropping `http://`, `javascript:`, and `file:///` down to `Pool 1/4`.
+5. **`Tokopedia & TikTok (5)`** — One card per link type: Tokopedia product, Tokopedia store, TikTok profile, TikTok product, and TikTok affiliate.
+6. **`Web Valid (3)`** — Tests hardened `WebView` interstitial rendering across 3 HTTPS pages.
+7. **`Hybrid Image`** — Tests direct `AdContentType.IMAGE` dark-stage creative + web companion.
+8. **`Fallback 404`** — Verifies automatic HTTP preflight failover from a 404 URL to a healthy fallback page.
+9. **`Security Mix`** — Proves automatic sanitization dropping `http://`, `javascript:`, and `file:///` down to `Pool 1/4`.
 
 ---
 

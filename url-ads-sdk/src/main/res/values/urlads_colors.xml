@@ -43,6 +43,12 @@
     <color name="urlads_affiliate_tiktok_tint">#33FE2C55</color>
     <color name="urlads_affiliate_tiktok_hero_start">#FF111520</color>
     <color name="urlads_affiliate_tiktok_hero_end">#FF3B1525</color>
+    <color name="urlads_affiliate_tokopedia_accent">#FF02852F</color>
+    <color name="urlads_affiliate_tokopedia_accent_end">#FF00AA5B</color>
+    <color name="urlads_affiliate_tokopedia_pressed">#FF026B26</color>
+    <color name="urlads_affiliate_tokopedia_tint">#3300AA5B</color>
+    <color name="urlads_affiliate_tokopedia_hero_start">#FF07190F</color>
+    <color name="urlads_affiliate_tokopedia_hero_end">#FF0F4527</color>
     <color name="urlads_affiliate_playstore_accent">#FF01875F</color>
     <color name="urlads_affiliate_playstore_accent_end">#FF00B27A</color>
     <color name="urlads_affiliate_playstore_pressed">#FF016E4D</color>
