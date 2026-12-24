@@ -38,6 +38,7 @@ internal data class OpenGraphMetadata(
  *   (`feeds/videos.xml?channel_id=...`) to gather recent video thumbnails.
  * - On YouTube videos, queries YouTube's official public oEmbed endpoint (`youtube.com/oembed`)
  *   to enrich author name & channel profile avatar.
+ * - Never reads Tokopedia or TikTok pages, because their terms prohibit automated access.
  * Never attempts to bypass login walls, CAPTCHAs, or anti-bot gates.
  */
 internal object OpenGraphMetadataFetcher {
@@ -57,6 +58,9 @@ internal object OpenGraphMetadataFetcher {
     private const val DESKTOP_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+    /** Sites whose terms prohibit automated access. Their ads use media supplied by the developer. */
+    private val NO_FETCH_DOMAINS = listOf("tokopedia.com", "tokopedia.link", "tiktok.com")
 
     private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     private val HEAD_CLOSE_LOWER = "</head>".toByteArray(Charsets.US_ASCII)
@@ -144,6 +148,7 @@ internal object OpenGraphMetadataFetcher {
         if (initial !is UrlValidationResult.Valid) return null
 
         val normalizedUrl = initial.normalizedUrl
+        if (isFetchProhibited(normalizedUrl)) return null
         val cacheKey = buildPolicyCacheKey(normalizedUrl, config, allowEnrichment)
         synchronized(cacheLock) {
             cache[cacheKey]?.let { cached ->
@@ -364,6 +369,7 @@ internal object OpenGraphMetadataFetcher {
                     val resolved = URI(currentUrl).resolve(location).toString()
                     val nextCheck = UrlSanitizer.validate(resolved, config)
                     if (nextCheck !is UrlValidationResult.Valid) return null
+                    if (isFetchProhibited(nextCheck.normalizedUrl)) return null
                     currentUrl = nextCheck.normalizedUrl
                     continue
                 }
@@ -575,6 +581,11 @@ internal object OpenGraphMetadataFetcher {
             attrs[key] = decodeHtmlEntities(rawVal).trim()
         }
         return attrs
+    }
+
+    internal fun isFetchProhibited(url: String): Boolean {
+        val host = UrlSanitizer.extractHost(url) ?: return false
+        return NO_FETCH_DOMAINS.any { domain -> UrlSanitizer.matchesDomain(host, domain) }
     }
 
     private fun isPlayStoreUrl(url: String): Boolean =

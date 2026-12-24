@@ -152,12 +152,14 @@ internal class UrlInterstitialActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         webViewController?.onResume()
+        affiliateCardView?.onHostResume()
         countdownController?.resume()
     }
 
     override fun onPause() {
         countdownController?.pause()
         webViewController?.onPause()
+        affiliateCardView?.onHostPause()
         super.onPause()
     }
 
